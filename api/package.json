@@ -17,15 +17,15 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm test"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "5.20261121.1",
-    "@types/node": "^26.6.6",
+    "@cloudflare/workers-types": "5.20261125.1",
+    "@types/node": "^26.6.11",
     "esbuild": "0.28.2",
     "miniflare": "5.20261117.0-beta",
     "oxlint": "^1.95.0",
     "prettier": "^3.10.1",
     "typescript": "~7.0.2",
-    "vitest": "^5.1.1",
-    "wrangler": "4.166.0"
+    "vitest": "^5.1.2",
+    "wrangler": "4.168.0"
   },
   "engines": {
     "node": ">=26"
