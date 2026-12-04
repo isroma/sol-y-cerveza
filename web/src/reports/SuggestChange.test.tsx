@@ -108,7 +108,8 @@ function middayInWinter() {
 }
 
 const send = () => screen.getByRole('button', { name: 'Enviar' })
-const closedButton = () => screen.getByRole('button', { name: 'Ya no existe' })
+const closedButton = () =>
+  screen.getByRole('button', { name: 'El local ya no existe' })
 const terraceSwitch = () =>
   screen.getByRole('switch', { name: 'Tiene terraza' })
 const priceBox = () =>
@@ -384,7 +385,7 @@ describe('SuggestChange: shade right now', () => {
     horizon: new Array<number>(360).fill(0),
   }
   const shadeRow = () =>
-    screen.queryByRole('switch', { name: 'Ahora mismo hay sombra' })
+    screen.queryByRole('switch', { name: 'Ahora mismo da sombra' })
 
   it('offers shade where the app says sun, and not sun', () => {
     middayInWinter()
@@ -424,7 +425,8 @@ describe('SuggestChange: shade right now', () => {
 })
 
 describe('SuggestChange: the terrace', () => {
-  const tables = () => screen.queryByRole('button', { name: /mesas/i })
+  const tables = () =>
+    screen.queryByRole('button', { name: /^(mover terraza|terraza\s·)/i })
   const withPicker = (startMove = vi.fn()) => ({
     wrapper: ({ children }: { children: ReactNode }) => (
       <StartMoveContext value={startMove}>{children}</StartMoveContext>
@@ -442,7 +444,7 @@ describe('SuggestChange: the terrace', () => {
     // On offers the tables; off again is back where it started.
     fireEvent.click(terraceSwitch())
     expect(terraceSwitch()).toBeChecked()
-    expect(tables()).toHaveTextContent('Mover mesas')
+    expect(tables()).toHaveTextContent('Mover terraza')
     expect(send()).toBeEnabled()
     fireEvent.click(terraceSwitch())
     expect(tables()).toBeNull()
@@ -452,7 +454,7 @@ describe('SuggestChange: the terrace', () => {
   it('starts on where the data has a terrace, with its tables', () => {
     render(<Back of={terraced} />, withPicker())
     expect(terraceSwitch()).toBeChecked()
-    expect(tables()).toHaveTextContent('Mover mesas')
+    expect(tables()).toHaveTextContent('Mover terraza')
     expect(send()).toBeDisabled()
   })
 
@@ -495,7 +497,7 @@ describe('SuggestChange: the terrace', () => {
     const sent = stubFetch()
     render(<Back start={{ terrace: true, pin: spot }} />, withPicker(startMove))
     const pill = tables()
-    expect(pill).toHaveTextContent('Mesas · 22 m')
+    expect(pill).toHaveTextContent('Terraza · 22 m')
     fireEvent.click(pill ?? document.body)
     expect(startMove).toHaveBeenCalledWith(venue, 'pin')
     fireEvent.click(send())
@@ -510,7 +512,7 @@ describe('SuggestChange: the terrace', () => {
 
   it('says tables marked in place are where the picker said', () => {
     render(<Back start={{ terrace: true, pin: venue.venue }} />, withPicker())
-    expect(tables()).toHaveTextContent('Mesas · aquí')
+    expect(tables()).toHaveTextContent('Terraza · aquí')
   })
 
   it('moves the tables of a known terrace', async () => {
@@ -518,7 +520,7 @@ describe('SuggestChange: the terrace', () => {
     const sent = stubFetch()
     render(<Back of={terraced} start={{ pin: spot }} />, withPicker(startMove))
     const pill = tables()
-    expect(pill).toHaveTextContent('Mesas · 22 m')
+    expect(pill).toHaveTextContent('Terraza · 22 m')
     fireEvent.click(pill ?? document.body)
     expect(startMove).toHaveBeenCalledWith(terraced, 'pin')
     fireEvent.click(send())
@@ -559,12 +561,12 @@ describe('SuggestChange: the terrace', () => {
     fireEvent.click(terraceSwitch())
     fireEvent.click(terraceSwitch())
     expect(terraceSwitch()).toBeChecked()
-    expect(tables()).toHaveTextContent('Mesas · 22 m')
+    expect(tables()).toHaveTextContent('Terraza · 22 m')
   })
 
   it('keeps folded rows out of the tab order', () => {
     render(<Back of={terraced} />, withPicker())
-    const pill = screen.getByRole('button', { name: 'Mover mesas' })
+    const pill = screen.getByRole('button', { name: 'Mover terraza' })
     expect(pill.closest('[inert]')).toBeNull()
     fireEvent.click(terraceSwitch())
     const folded = pill.closest('.change-fold')
@@ -573,7 +575,7 @@ describe('SuggestChange: the terrace', () => {
   })
 })
 
-describe('SuggestChange: Ya no existe', () => {
+describe('SuggestChange: El local ya no existe', () => {
   const line = 'Avisaremos de que este bar ha cerrado. No hace falta nada más.'
 
   it('is a toggle button, off at first, its line folded', () => {

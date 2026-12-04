@@ -146,42 +146,17 @@ describe('PinCard', () => {
     expect(await screen.findByText('Café · Terraza')).toBeInTheDocument()
   })
 
-  it('asks whether a venue the data does not know has a terrace', async () => {
+  it('only offers "Sugerir un cambio" where the terrace is unknown', () => {
     const unknown = status({
       hasTerrace: false,
       category: 'unknown',
       venue: { ...status({}).venue, terrace: null },
     })
     render(<PinCard status={unknown} minutes={at} sunset={18 * 60} />)
-    const ask = screen.getByRole('group', { name: '¿Tiene terraza?' })
-    expect(ask).toBeInTheDocument()
-    // "Sugerir un cambio" stays as it is.
+    expect(screen.queryByRole('group', { name: '¿Tiene terraza?' })).toBeNull()
     expect(
       screen.getByRole('button', { name: 'Sugerir un cambio' }),
     ).toBeInTheDocument()
-    // An answer turns the card with it already chosen: Sí turns the back's
-    // "Tiene terraza" on.
-    fireEvent.click(screen.getByRole('button', { name: 'Sí' }))
-    expect(
-      await screen.findByRole('switch', { name: 'Tiene terraza' }),
-    ).toBeChecked()
-  })
-
-  it('turns round with No chosen (the switch off, where it starts)', async () => {
-    const unknown = status({
-      hasTerrace: false,
-      venue: { ...status({}).venue, terrace: null },
-    })
-    render(<PinCard status={unknown} minutes={at} sunset={18 * 60} />)
-    fireEvent.click(screen.getByRole('button', { name: 'No' }))
-    expect(
-      await screen.findByRole('switch', { name: 'Tiene terraza' }),
-    ).not.toBeChecked()
-  })
-
-  it('does not ask where the venue has a terrace', () => {
-    render(<PinCard status={status({})} minutes={at} sunset={18 * 60} />)
-    expect(screen.queryByRole('group', { name: '¿Tiene terraza?' })).toBeNull()
   })
 
   it('has no share button', () => {

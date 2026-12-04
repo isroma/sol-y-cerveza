@@ -255,6 +255,16 @@
   cursor: pointer;
 }
 
+/* A switch row's words stay on one line ("Ahora mismo da sombra" is the
+   longest), and the switch keeps its size. */
+.change-row > span {
+  white-space: nowrap;
+}
+
+.change-row > .toggle {
+  flex: none;
+}
+
 /* The price: Caña / Tercio on the left, the € field on the right. */
 .change-row--price {
   min-height: 52px;
@@ -321,7 +331,7 @@
 }
 
 /* 12 px / 600 like the card's "Sugerir un cambio" pill, so "Bar · 480 m"
-   and "Mesas · 150 m" fit side by side; never wrapped. */
+   and "Terraza · 150 m" fit side by side; never wrapped. */
 .change-pill {
   min-width: 0;
   overflow: hidden;
@@ -435,7 +445,7 @@
   text-align: center;
 }
 
-/* "Ya no existe" on: the form folds into this one line. */
+/* "El local ya no existe" on: the form folds into this one line. */
 .change-closed {
   margin: 0;
   padding: var(--space-3);
@@ -447,7 +457,7 @@
   text-wrap: pretty;
 }
 
-/* "Ya no existe": a quiet full-width toggle button, ringed in sun-dark on
+/* "El local ya no existe": a quiet full-width toggle button, ringed in sun-dark on
    a highlight while on. */
 .change-flag {
   height: 40px;
@@ -551,39 +561,6 @@
 .card-suggest--alone {
   display: block;
   margin: var(--space-3) auto 0;
-}
-
-/* "¿Tiene terraza? Sí No" on the front of a venue the data doesn't know:
-   one quiet line; an answer turns the card with it chosen. */
-.card-ask {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-3);
-  color: var(--text-soft);
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.card-ask span {
-  margin-right: var(--space-1);
-}
-
-.card-ask button {
-  min-width: 44px;
-  height: 32px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--bg);
-  color: var(--ink);
-  font: inherit;
-  cursor: pointer;
-}
-
-.card-ask button:hover {
-  background: var(--surface-hover);
 }
 
 /* Cloudflare's check: only takes space while it needs the visitor. */
