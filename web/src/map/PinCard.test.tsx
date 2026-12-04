@@ -77,12 +77,27 @@ describe('sunBox', () => {
     ).toBe('Sol hasta las 17:26 (~2 h 54 min)')
   })
 
-  it('covers no more sun, night and unknown', () => {
-    expect(sunBox(status({}), at).title).toBe('Sin más sol hoy')
-    expect(sunBox(status({ state: 'night' }), at).title).toBe('De noche')
-    expect(sunBox(status({ category: 'unknown' }), at).title).toBe(
-      'Sin datos de sol',
+  it('covers no more sun, night and unknown, always on two lines', () => {
+    // Sun 12:00–13:30 earlier today.
+    const timeline = Array.from({ length: 288 }, (_, i) =>
+      i >= 144 && i < 162 ? ('sun' as const) : ('shade' as const),
     )
+    expect(sunBox(status({ timeline }), at)).toEqual({
+      title: 'Sin más sol hoy',
+      detail: 'Tuvo sol hasta las 13:30',
+    })
+    expect(sunBox(status({ state: 'night', timeline }), 20 * 60)).toEqual({
+      title: 'De noche',
+      detail: 'Tuvo sol hasta las 13:30',
+    })
+    expect(sunBox(status({}), at)).toEqual({
+      title: 'Sin más sol hoy',
+      detail: 'Hoy no le da el sol',
+    })
+    expect(sunBox(status({ category: 'unknown' }), at)).toEqual({
+      title: 'Sin datos de sol',
+      detail: 'Terraza sin confirmar',
+    })
   })
 })
 
