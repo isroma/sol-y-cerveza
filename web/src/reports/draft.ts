@@ -12,7 +12,7 @@ import type { Change } from './reports.ts'
 /**
  * What a visitor has filled in on a card's back. It lives in App so it
  * survives the trip to the map picker and back. It keeps everything typed,
- * even what a choice folds away ("Ya no existe", the terrace switch turned
+ * even what a choice folds away ("El local ya no existe", the terrace switch turned
  * off): `sentParts` leaves that out at send time, so undoing the choice
  * brings it back.
  */
@@ -25,7 +25,7 @@ export type ChangeDraft = {
   closed: boolean
   /**
    * The sky row's switch: "Ahora mismo da el sol" where the app says shade,
-   * "Ahora mismo hay sombra" where it says sun (reportableSky).
+   * "Ahora mismo da sombra" where it says sun (reportableSky).
    */
   sun: boolean
   /** Where the visitor placed the venue on the map, if they moved it. */
@@ -33,8 +33,7 @@ export type ChangeDraft = {
   /**
    * The "Tiene terraza" switch, where the visitor moved it from where it
    * starts (what the data says: on where it has a terrace): false or true
-   * against the data; null: untouched. The front's "No" on a venue the data
-   * doesn't know also sets false, an explicit answer sent as it is.
+   * against the data; null: untouched.
    */
   terrace: boolean | null
   /** Where the visitor marked the tables, if they did. */
@@ -100,7 +99,7 @@ export function terraceOn(venue: Terrace, draft: ChangeDraft): boolean {
 export type ChangeParts = Omit<Change, 'venueId' | 'token'>
 
 /**
- * What a draft sends: "Ya no existe" goes alone; with the terrace switched
+ * What a draft sends: "El local ya no existe" goes alone; with the terrace switched
  * off, no sun or shade and no tables; sun or shade only as the sky row
  * offers it (`sky`, reportableSky).
  * A price is left out unless it parses (the back checks its range before

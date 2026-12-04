@@ -117,7 +117,7 @@ The venue panel takes beer prices, a caña and tercios by brand, into `pipeline/
 | `pin`              | the terrace position                                                                                  |
 | `add`              | a new `review:` venue                                                                                 |
 
-The app sends all five: `add` from the picker, the rest from the card's back in one `POST /v1/changes` ("¿Tiene terraza?" and "Mesas", #210).
+The app sends all five: `add` from the picker, the rest from the card's back in one `POST /v1/changes` ("Tiene terraza" and "Mover terraza", #210).
 
 ## Sun reports
 

@@ -46,7 +46,7 @@ const TOKEN_TTL_MS = 240_000
 /** The sky row's label: what a visitor can report against what the app says now. */
 const SKY_LABEL = {
   sun: 'Ahora mismo da el sol',
-  shade: 'Ahora mismo hay sombra',
+  shade: 'Ahora mismo da sombra',
 } as const
 
 /**
@@ -80,11 +80,11 @@ function Fold({
 /**
  * The back of the venue card: every change a visitor can suggest on one
  * compact form (a beer price, whether it has a terrace, sun right now where
- * the app says shade, moving the bar or its tables, "Ya no existe"), sent as
+ * the app says shade, moving the bar or its tables, "El local ya no existe"), sent as
  * one request behind one bot check. The check runs as soon as the back
  * opens (the owner's call), so its token is usually ready by the first edit.
- * "Mover el bar" and "Mover mesas" hand over to the map picker, which
- * brings the spot back here. "Ya no existe" folds the form away and goes alone; the
+ * "Mover el bar" and "Mover terraza" hand over to the map picker, which
+ * brings the spot back here. "El local ya no existe" folds the form away and goes alone; the
  * terrace switched off folds away the sun and the tables. What is folded
  * stays in the draft and is left out when sending (`sentParts`), so undoing
  * brings it back. In owner mode the same form saves a change instead, with
@@ -110,7 +110,7 @@ export function SuggestChange({
   const known = venue.terrace !== null
   const terrace = terraceOn(venue, draft)
   // The sky row is about the real present: "Ahora mismo da el sol" while the
-  // app says shade here now with the sun up, "Ahora mismo hay sombra" while
+  // app says shade here now with the sun up, "Ahora mismo da sombra" while
   // it says sun (checked as the back opens; the corrections can still change
   // while it is open).
   const corrections = useSunCorrections()
@@ -161,7 +161,7 @@ export function SuggestChange({
       ?.focus({ preventScroll: true })
   }, [result])
 
-  // What would go now: "Ya no existe" alone, nothing folded away.
+  // What would go now: "El local ya no existe" alone, nothing folded away.
   const parts = sentParts(venue, draft, sky)
   // A price typed (and not folded away), checked against the range the API
   // accepts for this item.
@@ -379,11 +379,11 @@ export function SuggestChange({
                         onClick={() => startMove(venue, 'pin')}
                       >
                         {pinned === null
-                          ? 'Mover mesas'
+                          ? 'Mover terraza'
                           : !known && pinned <= MIN_MOVE_M
                             ? // Where the picker said "justo aquí".
-                              'Mesas · aquí'
-                            : `Mesas · ${pinned} m`}
+                              'Terraza · aquí'
+                            : `Terraza · ${pinned} m`}
                       </button>
                     </Fold>
                   </div>
@@ -407,7 +407,7 @@ export function SuggestChange({
             aria-pressed={closed}
             onClick={() => onChange({ closed: !closed })}
           >
-            Ya no existe
+            El local ya no existe
           </button>
           {TURNSTILE_SITE_KEY && !owner && (
             <Turnstile

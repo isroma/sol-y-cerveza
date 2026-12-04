@@ -134,12 +134,12 @@ test('reports a closed venue from the back of its card', async ({
   // The check runs as soon as the back opens.
   await expect.poll(() => checks(page)).toBe(1)
   await shot(page, '2-card-back')
-  // A price typed first: "Ya no existe" folds it away and goes alone.
+  // A price typed first: "El local ya no existe" folds it away and goes alone.
   const price = card.getByRole('textbox', {
     name: 'Precio de la caña en euros',
   })
   await price.fill('1,50')
-  const closed = card.getByRole('button', { name: 'Ya no existe' })
+  const closed = card.getByRole('button', { name: 'El local ya no existe' })
   await expect(closed).toHaveAttribute('aria-pressed', 'false')
   await closed.click()
   await expect(closed).toHaveAttribute('aria-pressed', 'true')
@@ -245,7 +245,7 @@ test('moves a venue and sends it with a price, behind one check', async ({
   await shot(page, '4-card-back-moved')
 
   // The tables too: both buttons placed stay on one line, side by side.
-  await card.getByRole('button', { name: 'Mover mesas' }).click()
+  await card.getByRole('button', { name: 'Mover terraza' }).click()
   const tables = page.getByRole('region', { name: 'Mesas de Bar Sol Uno' })
   await settled(page)
   await page.mouse.move(box.x + 60, box.y + 120)
@@ -258,7 +258,7 @@ test('moves a venue and sends it with a price, behind one check', async ({
   const [placedBar, placedTables] = await move.getByRole('button').all()
   if (!placedBar || !placedTables) throw new Error('no Mover buttons')
   await expect(placedBar).toHaveText(/^Bar · \d+ m$/)
-  await expect(placedTables).toHaveText(/^Mesas · \d+ m$/)
+  await expect(placedTables).toHaveText(/^Terraza · \d+ m$/)
   // Measured in one frame: the card may still be settling on the map.
   const layout = await move.evaluate((row) => {
     const [a, b] = [...row.querySelectorAll('button')].map((button) =>
@@ -312,8 +312,8 @@ test('keeps the card clear of the time bar as its rows open', async ({
   await settled(page)
   await expect.poll(clear).toBe(true)
   // The form folding into the closure's line and back.
-  await card.getByRole('button', { name: 'Ya no existe' }).click()
-  await card.getByRole('button', { name: 'Ya no existe' }).click()
+  await card.getByRole('button', { name: 'El local ya no existe' }).click()
+  await card.getByRole('button', { name: 'El local ya no existe' }).click()
   await expect(card.getByRole('combobox')).toBeVisible()
   await settled(page)
   await expect.poll(clear).toBe(true)
@@ -425,21 +425,26 @@ async function openShared(page: Page, id: string, name: string) {
   await settled(page)
 }
 
-test('answers Sí on the front: two taps send the terrace', async ({
+test('says a venue the data does not know has a terrace', async ({
   page,
   reports,
 }) => {
   await openShared(page, 'test:8', 'Bar Sin Terraza')
   const card = page.locator('.pin-card')
-  const ask = card.getByRole('group', { name: '¿Tiene terraza?' })
-  await expect(ask).toBeVisible()
-  await shot(page, '6-card-front-ask')
-  await ask.getByRole('button', { name: 'Sí' }).click()
-  // The back opens with "Tiene terraza" on and the tables on offer.
+  // The front only offers "Sugerir un cambio".
   await expect(
-    card.getByRole('switch', { name: 'Tiene terraza' }),
-  ).toBeChecked()
-  await expect(card.getByRole('button', { name: 'Mover mesas' })).toBeVisible()
+    card.getByRole('group', { name: '¿Tiene terraza?' }),
+  ).toHaveCount(0)
+  await shot(page, '6-card-front-unknown')
+  await card.getByRole('button', { name: 'Sugerir un cambio' }).click()
+  const terrace = card.getByRole('switch', { name: 'Tiene terraza' })
+  await expect(terrace).not.toBeChecked()
+  await terrace.click()
+  // Switched on, the tables are on offer.
+  await expect(terrace).toBeChecked()
+  await expect(
+    card.getByRole('button', { name: 'Mover terraza' }),
+  ).toBeVisible()
   await shot(page, '7-card-back-terrace-yes')
   await card.getByRole('button', { name: 'Enviar' }).click()
   await expect(card.getByRole('status')).toHaveText(
@@ -450,17 +455,20 @@ test('answers Sí on the front: two taps send the terrace', async ({
   ])
 })
 
-test('marks where the tables are and sends them with Sí', async ({
+test('marks where the tables are, the terrace switched on', async ({
   page,
   reports,
 }) => {
   await openShared(page, 'test:8', 'Bar Sin Terraza')
   await page
     .locator('.pin-card')
-    .getByRole('group', { name: '¿Tiene terraza?' })
-    .getByRole('button', { name: 'Sí' })
+    .getByRole('button', { name: 'Sugerir un cambio' })
     .click()
-  await page.getByRole('button', { name: 'Mover mesas' }).click()
+  await page
+    .locator('.pin-card')
+    .getByRole('switch', { name: 'Tiene terraza' })
+    .click()
+  await page.getByRole('button', { name: 'Mover terraza' }).click()
   const bar = page.getByRole('region', { name: 'Mesas de Bar Sin Terraza' })
   await expect(bar).toBeFocused()
   await expect(bar).toContainText('¿Dónde están las mesas?')
@@ -476,7 +484,9 @@ test('marks where the tables are and sends them with Sí', async ({
   await expect(
     card.getByRole('switch', { name: 'Tiene terraza' }),
   ).toBeChecked()
-  await expect(card.getByRole('button', { name: 'Mesas · aquí' })).toBeVisible()
+  await expect(
+    card.getByRole('button', { name: 'Terraza · aquí' }),
+  ).toBeVisible()
   await card.getByRole('button', { name: 'Enviar' }).click()
   await expect(card.getByRole('status')).toHaveText(
     '¡Gracias! Lo revisaremos antes de publicarlo.',
@@ -502,9 +512,13 @@ test('says a known terrace is not there', async ({ page, reports }) => {
   await card.getByRole('button', { name: 'Sugerir un cambio' }).click()
   const terrace = card.getByRole('switch', { name: 'Tiene terraza' })
   await expect(terrace).toBeChecked()
-  await expect(card.getByRole('button', { name: 'Mover mesas' })).toBeVisible()
+  await expect(
+    card.getByRole('button', { name: 'Mover terraza' }),
+  ).toBeVisible()
   await terrace.uncheck()
-  await expect(card.getByRole('button', { name: 'Mover mesas' })).toHaveCount(0)
+  await expect(card.getByRole('button', { name: 'Mover terraza' })).toHaveCount(
+    0,
+  )
   await expect(card.getByRole('button', { name: 'Mover el bar' })).toBeVisible()
   await shot(page, '2e-card-back-no-terrace')
   await card.getByRole('button', { name: 'Enviar' }).click()
