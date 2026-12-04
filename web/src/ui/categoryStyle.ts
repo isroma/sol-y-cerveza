@@ -1,4 +1,8 @@
-import type { SunCategory, VenueStatus } from '../sun/venueStatus.ts'
+import {
+  sunRuns,
+  type SunCategory,
+  type VenueStatus,
+} from '../sun/venueStatus.ts'
 import { formatClock, formatDuration } from '../time/madrid.ts'
 
 /** Shared by the map pins, the list, the card and the legend. */
@@ -68,7 +72,7 @@ export const VISITORS_NOTE = 'Según los visitantes'
 export function sunBox(
   status: VenueStatus,
   minutes: number,
-): { title: string; detail: string | null } {
+): { title: string; detail: string } {
   const about = status.byVisitors ? '~' : ''
   if (status.sunUntil !== null)
     return {
@@ -80,10 +84,17 @@ export function sunBox(
       title: `Sol en ${about}${formatDuration(status.nextSun - minutes)}`,
       detail: `Desde las ${formatClock(status.nextSun)}`,
     }
+  // Every state has a second line, so the card keeps its height as the time
+  // moves (into the night, say).
   if (status.category === 'unknown')
-    return { title: 'Sin datos de sol', detail: null }
+    return { title: 'Sin datos de sol', detail: 'Terraza sin confirmar' }
+  const lastSun = sunRuns(status.timeline ?? [])
+    .filter(([, to]) => to <= minutes)
+    .at(-1)
   return {
     title: status.state === 'night' ? 'De noche' : 'Sin más sol hoy',
-    detail: null,
+    detail: lastSun
+      ? `Tuvo sol hasta las ${formatClock(lastSun[1] % (24 * 60))}`
+      : 'Hoy no le da el sol',
   }
 }
