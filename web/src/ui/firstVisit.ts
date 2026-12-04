@@ -1,13 +1,10 @@
 /**
- * First-visit hints (issue #545): "Desliza la hora" on the time bar until the
- * time moves, then "Toca un bar" on one badge until a card opens. A first
- * visit is one whose browser has no `hintsSeen` flag; the flag is written
- * as soon as the hints show, so they show on one visit only. It holds no
- * identifier (README, Privacy). Storage that throws or is off: no hints.
+ * The first visit's guided tour (issue #547, Tour.tsx). A first visit is one
+ * whose browser has no `tourSeen` flag; the flag is written as the tour
+ * opens, so it shows on one visit only. It holds no identifier (README,
+ * Privacy). Storage that throws or is off: no tour.
  */
-export type Hint = 'time' | 'tap' | null
-
-const KEY = 'solycerveza.hintsSeen'
+const KEY = 'solycerveza.tourSeen'
 
 export function isFirstVisit(
   storage: Pick<Storage, 'getItem'> | null,
@@ -19,11 +16,11 @@ export function isFirstVisit(
   }
 }
 
-export function markHintsSeen(storage: Pick<Storage, 'setItem'> | null): void {
+export function markTourSeen(storage: Pick<Storage, 'setItem'> | null): void {
   try {
     storage?.setItem(KEY, '1')
   } catch {
-    // Private mode or storage off: the hints may show again, which is fine.
+    // Private mode or storage off: the tour may show again, which is fine.
   }
 }
 
@@ -35,6 +32,3 @@ export function browserStorage(): Storage | null {
     return null
   }
 }
-
-/** The hint after the visitor moved the time. */
-export const afterTime = (hint: Hint): Hint => (hint === 'time' ? 'tap' : hint)

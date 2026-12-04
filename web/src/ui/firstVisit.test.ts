@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterTime, isFirstVisit, markHintsSeen } from './firstVisit.ts'
+import { isFirstVisit, markTourSeen } from './firstVisit.ts'
 
 const memory = () => {
   const data = new Map<string, string>()
@@ -9,15 +9,15 @@ const memory = () => {
   }
 }
 
-describe('first-visit hints', () => {
-  it('shows on a first visit only', () => {
+describe('first visit', () => {
+  it('is true until the tour has been seen', () => {
     const storage = memory()
     expect(isFirstVisit(storage)).toBe(true)
-    markHintsSeen(storage)
+    markTourSeen(storage)
     expect(isFirstVisit(storage)).toBe(false)
   })
 
-  it('shows nothing where storage is missing or throws', () => {
+  it('is false where storage is missing or throws', () => {
     expect(isFirstVisit(null)).toBe(false)
     const broken = {
       getItem: () => {
@@ -28,12 +28,6 @@ describe('first-visit hints', () => {
       },
     }
     expect(isFirstVisit(broken)).toBe(false)
-    expect(() => markHintsSeen(broken)).not.toThrow()
-  })
-
-  it('moves from the time bar to the badges', () => {
-    expect(afterTime('time')).toBe('tap')
-    expect(afterTime('tap')).toBe('tap')
-    expect(afterTime(null)).toBe(null)
+    expect(() => markTourSeen(broken)).not.toThrow()
   })
 })

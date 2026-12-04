@@ -40,13 +40,9 @@ import { TimeSlider } from './ui/TimeSlider.tsx'
 import { useMediaQuery } from './ui/useMediaQuery.ts'
 import { VenueList } from './ui/VenueList.tsx'
 import { startState, wasReloaded, writeUrlState } from './urlState.ts'
-import {
-  afterTime,
-  browserStorage,
-  isFirstVisit,
-  markHintsSeen,
-  type Hint,
-} from './ui/firstVisit.ts'
+import { browserStorage, isFirstVisit, markTourSeen } from './ui/firstVisit.ts'
+import { Tour, type TourStep } from './ui/Tour.tsx'
+import { pickBadge } from './ui/tourSteps.ts'
 
 type LoadState =
   | { status: 'loading' }
@@ -76,14 +72,9 @@ export function App() {
     startState(window.location.search, wasReloaded()),
   )
   const [time, setTime] = useState(linked.time)
-  // First visit: hints on the time bar, then on a badge (firstVisit.ts).
-  const [hint, setHint] = useState<Hint>(() =>
-    isFirstVisit(browserStorage()) ? 'time' : null,
-  )
-  // Seen as soon as they show, so they show on one visit only.
-  useEffect(() => {
-    if (hint !== null) markHintsSeen(browserStorage())
-  }, [hint])
+  // First visit: a guided tour once the map is up (Tour.tsx). Not over a
+  // shared venue's card: that visitor gets it next time.
+  const [tour, setTour] = useState(false)
   const minutes = time ?? now.minutes
   const date = now.date
   const [query, setQuery] = useState('')
@@ -213,7 +204,6 @@ export function App() {
 
   const chooseTime = useCallback((chosen: number) => {
     setTime(chosen)
-    setHint(afterTime)
     telemetry.trackSettled('time_change', hourOf(chosen))
   }, [])
 
@@ -226,14 +216,12 @@ export function App() {
   // again after the move picker): counted where it opens.
   const selectOnMap = useCallback((id: string | null) => {
     if (id !== null) telemetry.track('venue_open', id)
-    if (id !== null) setHint(null)
     setSelectedId(id)
   }, [])
 
   // Picking a venue from the list closes the menu so its map card shows.
   const selectFromList = useCallback((id: string | null) => {
     if (id !== null) telemetry.track('venue_open', id)
-    if (id !== null) setHint(null)
     setSelectedId(id)
     setMenuOpen(false)
     setPicking(null)
@@ -301,8 +289,71 @@ export function App() {
       now={now.minutes}
       sunrise={times?.sunrise ?? null}
       sunset={times?.sunset ?? null}
-      hint={hint === 'time'}
     />
+  )
+
+  const ready = load.status === 'ready'
+  useEffect(() => {
+    if (!ready || linked.venue !== null) return
+    const storage = browserStorage()
+    if (!isFirstVisit(storage)) return
+    // A moment for the badges to come up.
+    const timer = window.setTimeout(() => {
+      markTourSeen(storage)
+      setTour(true)
+    }, 1200)
+    return () => clearTimeout(timer)
+  }, [ready, linked.venue])
+  const closeTour = useCallback(() => setTour(false), [])
+  const tourSteps = useMemo<TourStep[]>(
+    () => [
+      {
+        title: 'Elige la hora',
+        text: 'Mueve la barra y mira qué terrazas tienen sol a cada hora de hoy.',
+        target: () =>
+          document.querySelector('.time-slider')?.closest('.time') ?? null,
+      },
+      {
+        title: 'Toca un bar',
+        text: 'Verás cuánto sol le queda a su terraza y lo que cuesta la caña. Amarillo: sol ahora; gris: sombra.',
+        target: () => {
+          const area = document
+            .querySelector('.map-area')
+            ?.getBoundingClientRect()
+          if (!area) return null
+          const badges = [...document.querySelectorAll('.pin-marker')]
+          const at = pickBadge(
+            badges.map((el) => {
+              const r = el.getBoundingClientRect()
+              return {
+                x: r.left + r.width / 2,
+                y: r.top + r.height / 2,
+                sunny: el.querySelector('.pin--sun') !== null,
+              }
+            }),
+            area,
+          )
+          return badges[at] ?? null
+        },
+      },
+      ...(canSend
+        ? [
+            {
+              title: 'Ayúdanos a completarlo',
+              text: phone
+                ? '¿Un precio, una terraza o un bar que ha cerrado? Toca «Sugerir un cambio» en la ficha del bar. ¿Falta alguno? Añádelo desde el menú.'
+                : '¿Un precio, una terraza o un bar que ha cerrado? Toca «Sugerir un cambio» en la ficha del bar. ¿Falta alguno? Añádelo aquí.',
+              target: () =>
+                document.querySelector(
+                  phone
+                    ? '.menu-button'
+                    : '[aria-label="Añadir un bar que falta"]',
+                ),
+            },
+          ]
+        : []),
+    ],
+    [canSend, phone],
   )
 
   return (
@@ -374,7 +425,6 @@ export function App() {
               leafOff={leafOffTrees && isLeafOff(date)}
               onCenterChange={picking ? setCenter : undefined}
               flyTo={flyTo}
-              hintTap={hint === 'tap' && selectedId === null && !picking}
             />
           </DraftContext>
         </StartMoveContext>
@@ -395,6 +445,7 @@ export function App() {
       {phone && !picking && (
         <footer className="time-footer">{timeSlider}</footer>
       )}
+      {tour && <Tour steps={tourSteps} onClose={closeTour} />}
     </div>
   )
 }
