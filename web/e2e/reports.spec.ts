@@ -645,3 +645,25 @@ test('shows the caña price on its badge once zoomed in', async ({ page }) => {
     .toBe('0 1')
   await shot(page, 'badge-price')
 })
+
+test.describe('a first visit', () => {
+  test.use({ storageState: { cookies: [], origins: [] } })
+
+  test('ends the tour on how to contribute', async ({ page }) => {
+    await page.goto('./')
+    const first = page.getByRole('dialog', { name: 'Elige la hora' })
+    await expect(first).toContainText('1 de 3', { timeout: 15_000 })
+    await first.getByRole('button', { name: 'Siguiente' }).click()
+    await page
+      .getByRole('dialog', { name: 'Toca un bar' })
+      .getByRole('button', { name: 'Siguiente' })
+      .click()
+    const help = page.getByRole('dialog', { name: 'Ayúdanos a completarlo' })
+    await expect(help).toContainText('3 de 3')
+    await expect(help).toContainText('Sugerir un cambio')
+    await expect(help).toContainText(isPhone(page) ? 'menú' : 'aquí')
+    await shot(page, '9-tour-contribute')
+    await help.getByRole('button', { name: 'Entendido' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+})

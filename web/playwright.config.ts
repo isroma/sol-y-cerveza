@@ -79,6 +79,20 @@ const SERVERS = {
   },
 } satisfies Record<string, WebServer>
 
+/**
+ * The first visit's tour (Tour.tsx) would cover every test: each project
+ * starts as a returning visitor. The tour's own test clears this.
+ */
+const seenTour = (port: number) => ({
+  cookies: [],
+  origins: [
+    {
+      origin: `http://localhost:${port}`,
+      localStorage: [{ name: 'solycerveza.tourSeen', value: '1' }],
+    },
+  ],
+})
+
 /** Each project with the web server its tests load. */
 const PROJECTS: [keyof typeof SERVERS, Project][] = [
   [
@@ -86,7 +100,7 @@ const PROJECTS: [keyof typeof SERVERS, Project][] = [
     {
       name: 'phone',
       testIgnore: [OFFLINE, REPORTS],
-      use: PHONE,
+      use: { ...PHONE, storageState: seenTour(PORT) },
     },
   ],
   [
@@ -96,6 +110,7 @@ const PROJECTS: [keyof typeof SERVERS, Project][] = [
       testIgnore: [OFFLINE, REPORTS],
       use: {
         ...devices['Desktop Chrome'],
+        storageState: seenTour(PORT),
         viewport: { width: 1280, height: 800 },
       },
     },
@@ -111,6 +126,7 @@ const PROJECTS: [keyof typeof SERVERS, Project][] = [
         ...PHONE,
         viewport: { width: 375, height: 812 },
         baseURL: `http://localhost:${REPORTS_PORT}/`,
+        storageState: seenTour(REPORTS_PORT),
       },
     },
   ],
@@ -123,6 +139,7 @@ const PROJECTS: [keyof typeof SERVERS, Project][] = [
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
         baseURL: `http://localhost:${REPORTS_PORT}/`,
+        storageState: seenTour(REPORTS_PORT),
       },
     },
   ],
@@ -137,6 +154,7 @@ const PROJECTS: [keyof typeof SERVERS, Project][] = [
       workers: 1,
       use: {
         ...devices['Desktop Chrome'],
+        storageState: seenTour(SW_TEST_PORT),
         viewport: { width: 1280, height: 800 },
       },
     },
