@@ -280,6 +280,19 @@
   scale: 0.7;
 }
 
+/* Zoomed out, the badges are plain circles centred on the bar: no pointer,
+   so a crowd reads as a cluster of dots. Scaled from the circle's centre,
+   which sits on the bar (the marker is anchored at its bottom). The selected
+   badge, folded from its card, keeps its pointer. */
+.map-wrap.is-overview .pin:not(.pin--selected) {
+  transform-origin: 19px 19px;
+  translate: 0 19px;
+}
+
+.map-wrap.is-overview .pin:not(.pin--selected)::after {
+  border-radius: 50%;
+}
+
 /* Grey badges stay a step smaller than the yellow ones. */
 .map-wrap.is-overview
   .pin-marker:not(.pin-marker--top)
