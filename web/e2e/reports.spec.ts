@@ -371,7 +371,8 @@ test("shows visitors' sun with a ~ on the card and the day strip", async ({
   await expect(card.locator('.pin-card-sun')).toContainText(
     'Según los visitantes',
   )
-  await expect(card.locator('.sun-day-part.is-visitors')).toHaveCount(1)
+  // The visitors' sun spans one or more of the strip's two-hour blocks.
+  await expect(card.locator('.sun-day-part.is-visitors').first()).toBeVisible()
   await expect(
     card.getByRole('img', { name: /según los visitantes/ }),
   ).toBeVisible()

@@ -1,7 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { nowMarker } from './nowMarker.ts'
-import { daylight } from './daylight.ts'
 import { TimeSlider } from './TimeSlider.tsx'
 
 describe('nowMarker', () => {
@@ -43,20 +42,11 @@ describe('TimeSlider', () => {
   })
 })
 
-describe('daylight on the bar (#537)', () => {
-  it('puts sunrise and sunset in percent of 08:00–22:00, clamped to the bar', () => {
-    expect(daylight(9 * 60, 18 * 60)).toEqual({
-      rise: (1 / 14) * 100,
-      set: (10 / 14) * 100,
-    })
-    expect(daylight(7 * 60, 23 * 60)).toEqual({ rise: 0, set: 100 })
-    expect(daylight(null, null)).toEqual({ rise: 0, set: 100 })
-  })
-
-  it('marks the hours before sunrise and after sunset as night, and stops the fill at sunset', () => {
+describe('the bar in two-hour blocks', () => {
+  it('marks night blocks, and fills the daylight blocks up to the chosen time', () => {
     const { container } = render(
       <TimeSlider
-        minutes={21 * 60}
+        minutes={12 * 60 + 30}
         now={840}
         onChange={() => {}}
         onNow={() => {}}
@@ -64,11 +54,33 @@ describe('daylight on the bar (#537)', () => {
         sunset={18 * 60}
       />,
     )
-    const night = [...container.querySelectorAll('.time-tick.is-night')].map(
-      (t) => t.textContent,
+    const blocks = [...container.querySelectorAll('.time-block')]
+    expect(blocks).toHaveLength(7)
+    const kind = (b: Element) =>
+      b.classList.contains('is-night')
+        ? 'n'
+        : b.classList.contains('is-past')
+          ? 'p'
+          : '-'
+    // 08–14 filled (half of 08–10 is daylight; 12–14 has started), 14–18 to
+    // come, 18–22 night.
+    expect(blocks.map(kind).join('')).toBe('ppp--nn')
+  })
+
+  it('counts a block with under half of it in daylight as night', () => {
+    const { container } = render(
+      <TimeSlider
+        minutes={12 * 60}
+        now={840}
+        onChange={() => {}}
+        onNow={() => {}}
+        sunrise={9 * 60 + 5}
+        sunset={18 * 60 + 5}
+      />,
     )
-    expect(night).toEqual(['08:00', '20:00', '22:00'])
-    const input = container.querySelector('input')
-    expect(input?.style.getPropertyValue('--fill')).toBe(`${(10 / 14) * 100}%`)
+    const blocks = [...container.querySelectorAll('.time-block')]
+    expect(blocks[0]).toHaveClass('is-night')
+    expect(blocks[5]).toHaveClass('is-night')
+    expect(blocks[1]).not.toHaveClass('is-night')
   })
 })

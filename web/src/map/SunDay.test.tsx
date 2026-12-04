@@ -8,29 +8,27 @@ const timeline: SunState[] = Array.from({ length: 288 }, (_, i) =>
   i < 102 || i >= 216 ? 'night' : i >= 120 && i < 168 ? 'sun' : 'shade',
 )
 
+/** Each two-hour block's state, 08:00 to 22:00. */
 const parts = (container: HTMLElement) =>
-  [...container.querySelectorAll<HTMLElement>('.sun-day-part')].map((el) => [
+  [...container.querySelectorAll<HTMLElement>('.sun-day-part')].map((el) =>
     el.className.replace('sun-day-part is-', ''),
-    // Minutes after 08:00, back from the percentages (840 min = 100 %).
-    Math.round((parseFloat(el.style.left) / 100) * 840),
-    Math.round((parseFloat(el.style.width) / 100) * 840),
-  ])
+  )
+const hours = (...runs: [string, number][]) =>
+  runs.flatMap(([state, n]) => Array<string>(n).fill(state))
 
 describe('SunDay', () => {
-  it('draws the day from 08:00 to 22:00 as stretches of sun, shade and night', () => {
+  it('draws the day from 08:00 to 22:00 in two-hour blocks', () => {
     const { container } = render(<SunDay timeline={timeline} minutes={720} />)
-    expect(parts(container)).toEqual([
-      ['night', 0, 30],
-      ['shade', 30, 90],
-      ['sun', 120, 240],
-      ['shade', 360, 240],
-      ['night', 600, 240],
-    ])
+    // 08 half night (shade), 09 shade, 10–13 sun, 14–17 shade, 18–21 night.
+    // 08–10 mostly day (shade), 10–14 sun, 14–18 shade, 18–22 night.
+    expect(parts(container)).toEqual(
+      hours(['shade', 1], ['sun', 2], ['shade', 2], ['night', 2]),
+    )
     expect(screen.getByText('08:00')).toBeInTheDocument()
     expect(screen.getByText('22:00')).toBeInTheDocument()
   })
 
-  it('puts the line at the chosen time, and moves it with the time', () => {
+  it('puts the dot at the chosen time, and moves it with the time', () => {
     const { container, rerender } = render(
       <SunDay timeline={timeline} minutes={8 * 60} />,
     )
@@ -53,20 +51,21 @@ describe('SunDay', () => {
     expect(screen.getByRole('img', { name: 'Sin sol hoy' })).toBeInTheDocument()
   })
 
-  it('marks sun only visitors saw as a stretch of its own, and says so', () => {
-    // The visitors saw the last hour of the sun spell, 13:00–14:00.
-    const approximate = timeline.map((_, i) => i >= 156 && i < 168)
+  it('marks a block of sun only visitors saw, and says so', () => {
+    // The visitors saw the last two hours of the sun spell, 12:00–14:00.
+    const approximate = timeline.map((_, i) => i >= 144 && i < 168)
     const { container } = render(
       <SunDay timeline={timeline} approximate={approximate} minutes={720} />,
     )
-    expect(parts(container)).toEqual([
-      ['night', 0, 30],
-      ['shade', 30, 90],
-      ['sun', 120, 180],
-      ['visitors', 300, 60],
-      ['shade', 360, 240],
-      ['night', 600, 240],
-    ])
+    expect(parts(container)).toEqual(
+      hours(
+        ['shade', 1],
+        ['sun', 1],
+        ['visitors', 1],
+        ['shade', 2],
+        ['night', 2],
+      ),
+    )
     expect(
       screen.getByRole('img', {
         name: 'Sol hoy: de 10:00 a 14:00 (según los visitantes)',
