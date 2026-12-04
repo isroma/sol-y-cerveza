@@ -303,7 +303,7 @@ describe('App', () => {
     ).toBeInTheDocument()
   })
 
-  it('marks night hours and now on the time bar', async () => {
+  it('marks sunrise, sunset and now on the time bar', async () => {
     stubFetch(Response.json(sampleFile))
     const { container } = render(<App />)
     await listedNames()
@@ -320,9 +320,7 @@ describe('App', () => {
     fireEvent.click(now)
     expect(screen.getByLabelText('Hora del día')).toHaveValue('840')
     expect(screen.queryByRole('button', { name: /Volver a ahora/ })).toBeNull()
-    expect(
-      container.querySelectorAll('.time-block.is-night').length,
-    ).toBeGreaterThan(0)
+    expect(container.querySelector('.time-marker--sunrise')).not.toBeNull()
   })
 
   it('turns the whole app dark at night', async () => {

@@ -1,74 +1,82 @@
-/* The time bar's two-hour blocks and its "Ahora" mark (TimeSlider.tsx). */
+/* Sunrise, sunset and "now" marks sit on the time bar itself. */
 .time-track {
   /* The gap above the slider's track: the time sits optically centred
      between the search bar and the track, with the small "Ahora" label
      clearing it. The room stays when the label is hidden, so nothing jumps.
      The marks below sit at the same height. */
-  --slider-top: 22px;
+  --slider-top: 16px;
   position: relative;
 }
 
-/* The bar: one block per two hours, 4 px apart, inset like the thumb's
-   travel so each block spans its two hours on the slider. */
-.time-blocks {
+.time-markers {
   position: absolute;
+  /* Over the knob and the hour marks. */
+  z-index: 2;
+  /* Lined up with the 8px track inside the slider. */
   top: var(--slider-top);
   right: 0;
   left: 0;
-  display: flex;
-  gap: 4px;
-  height: 12px;
+  height: 8px;
+  /* Same inset as the thumb travel, so marks line up with the slider values. */
   margin: 0 12px;
   pointer-events: none;
 }
 
-.time-block {
-  flex: 1;
-  border-radius: 6px;
-  background: #e5e7eb;
+.time-marker {
+  position: absolute;
+  top: 50%;
+  translate: -50% -50%;
+  display: grid;
+  place-items: center;
 }
 
-.time-block.is-past {
-  background: var(--sun-soft);
+.time-marker--sunrise,
+.time-marker--sunset {
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid;
+  border-radius: 50%;
 }
 
-/* Night: the night map's blue mixed into the grey, so it shows by night too. */
-.time-block.is-night {
-  background: color-mix(in srgb, #2d3348 35%, #e5e7eb);
+/* Gold dawn, terracotta dusk. */
+.time-marker--sunrise {
+  border-color: #eab308;
+  background: #fff8db;
+  color: #a16207;
 }
 
-/* On the night map, night hours take the map's dusk blue, apart from the
-   grey hours still to come. */
-.app.is-night .time-block.is-night {
-  background: #454b62;
+.time-marker--sunset {
+  border-color: #d9734e;
+  background: #fbeae2;
+  color: #9a3b1c;
 }
 
-/* "Ahora" over the current minute, with a small caret down to the bar; tap
-   it to come back. Near the knob only the caret shows (nowMarker.ts). */
+/* "Now": a small deep amber "Ahora" label over a dot on the bar; tap it to
+   come back. */
 .time-now-layer {
   position: absolute;
+  /* Over the knob and the hour marks. */
   z-index: 2;
   top: var(--slider-top);
   right: 0;
   left: 0;
-  height: 0;
+  height: 8px;
   margin: 0 12px;
   pointer-events: none;
 }
 
 .time-now {
   position: absolute;
-  bottom: 2px;
+  bottom: -10px;
   translate: -50% 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  padding: 0 6px;
+  gap: 3px;
+  padding: 0 6px 10px;
   border: 0;
   background: transparent;
   pointer-events: auto;
-  cursor: pointer;
 }
 
 .time-now-bubble {
@@ -80,12 +88,11 @@
   transition: scale 0.15s;
 }
 
-.time-now-caret {
-  width: 0;
-  height: 0;
-  border-top: 6px solid var(--sun-dark);
-  border-right: 5px solid transparent;
-  border-left: 5px solid transparent;
+.time-now-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sun-dark);
 }
 
 .time-now:hover .time-now-bubble,

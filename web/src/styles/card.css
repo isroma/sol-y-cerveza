@@ -306,31 +306,30 @@
   position: relative;
 }
 
-/* One block per two hours, 3 px apart; full width, so its ends line up with the
-   times below and the sun box above. */
+/* Full width: its ends line up with the times below and the sun box above. */
 .sun-day-strip {
-  display: flex;
-  gap: 3px;
-  height: 10px;
+  position: relative;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
 }
 
 .sun-day-part {
-  flex: 1;
-  border-radius: 4px;
+  position: absolute;
+  top: 0;
+  bottom: 0;
 }
 
+/* The time bar's own colours (sidebar.css), so the two read as one: its
+   yellow for sun, its grey for shade, its night blue-grey. */
 .sun-day-part.is-sun {
-  background: var(--sun);
-}
-
-/* Sun for part of the hour. */
-.sun-day-part.is-part {
-  background: color-mix(in srgb, var(--sun-soft) 55%, var(--bg));
+  background: var(--sun-soft);
 }
 
 /* Sun only visitors saw (not yet confirmed): the sun colours in diagonal
    stripes, sun-soft over a pale sun-soft (washed out with the card's
-   background, so it stays pale by day and dim by night). */
+   background, so it stays pale by day and dim by night). Reads as
+   "approximate" even at 8 px. */
 .sun-day-part.is-visitors {
   background: repeating-linear-gradient(
     -45deg,
@@ -340,23 +339,22 @@
 }
 
 .sun-day-part.is-shade {
-  background: var(--toggle-off);
+  background: #e5e7eb;
 }
 
-/* The night map's blue (night.css), softened so it reads as night, not shade. */
 .sun-day-part.is-night {
-  background: color-mix(in srgb, #2d3348 35%, var(--bg));
+  background: color-mix(in srgb, #2d3348 35%, #e5e7eb);
 }
 
-/* The chosen time: a dark amber dot with a ring that parts it from the
-   blocks. */
+/* The chosen time, in the "now" mark's brown, with a ring that parts it from the
+   strip. */
 .sun-day-now {
   position: absolute;
   top: 50%;
-  width: 14px;
-  height: 14px;
+  width: 3px;
+  height: 18px;
   translate: -50% -50%;
-  border-radius: 50%;
+  border-radius: 2px;
   background: var(--sun-dark);
   box-shadow: 0 0 0 2px var(--bg);
 }

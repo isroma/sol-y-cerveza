@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { STEP_MINUTES, type SunState } from '../sun/sunState.ts'
 import { sunRuns } from '../sun/venueStatus.ts'
-import { hourStates } from './sunHours.ts'
 import { formatClock } from '../time/madrid.ts'
 import { SLIDER_END, SLIDER_START } from '../ui/TimeSlider.tsx'
 
@@ -16,13 +15,46 @@ type Props = {
   middle?: ReactNode
 }
 
+type Stretch = {
+  state: 'sun' | 'visitors' | 'shade' | 'night'
+  from: number
+  to: number
+}
+
 const percent = (minute: number) =>
   ((minute - SLIDER_START) / (SLIDER_END - SLIDER_START)) * 100
 
 /**
- * The venue's day at a glance, over the time bar's hours (08:00–22:00), in
- * two-hour blocks coloured by their sun (hourStates), with a dot at the
- * chosen time that moves with it. Not a control.
+ * The day from the time bar's start to its end, in stretches of one state;
+ * sun only visitors saw is a stretch of its own ("visitors").
+ */
+function stretches(
+  timeline: readonly SunState[],
+  approximate: readonly boolean[] | null,
+): Stretch[] {
+  const out: Stretch[] = []
+  for (let m = SLIDER_START; m < SLIDER_END; m += STEP_MINUTES) {
+    const step = m / STEP_MINUTES
+    const raw = timeline[step]
+    const state =
+      raw === 'sun'
+        ? approximate?.[step]
+          ? 'visitors'
+          : 'sun'
+        : raw === 'night'
+          ? raw
+          : 'shade'
+    const last = out.at(-1)
+    if (last?.state === state) last.to = m + STEP_MINUTES
+    else out.push({ state, from: m, to: m + STEP_MINUTES })
+  }
+  return out
+}
+
+/**
+ * The venue's day at a glance, over the time bar's hours (08:00–22:00): sun,
+ * shade and night as stretches of a strip, with a line at the chosen time
+ * that moves with it. Not a control, so no knob.
  */
 export function SunDay({
   timeline,
@@ -55,8 +87,15 @@ export function SunDay({
     <div className="sun-day">
       <div className="sun-day-track" role="img" aria-label={label}>
         <div className="sun-day-strip">
-          {hourStates(timeline, approximate).map((state, i) => (
-            <span key={i} className={`sun-day-part is-${state}`} />
+          {stretches(timeline, approximate).map(({ state, from, to }) => (
+            <span
+              key={from}
+              className={`sun-day-part is-${state}`}
+              style={{
+                left: `${percent(from)}%`,
+                width: `${percent(to) - percent(from)}%`,
+              }}
+            />
           ))}
         </div>
         <span className="sun-day-now" style={{ left: `${percent(at)}%` }} />

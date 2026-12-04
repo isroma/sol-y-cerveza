@@ -104,14 +104,24 @@
 }
 
 .time-slider {
-  /* Over the blocks (.time-blocks): its own track is clear, so the
-     blocks show through and only the knob is drawn. */
+  /* Above the hour marks below it (its knob overlaps them). */
   position: relative;
   z-index: 1;
   width: 100%;
-  height: 12px;
+  height: 8px;
   margin: var(--slider-top) 0 var(--space-2);
-  background: transparent;
+  border-radius: 999px;
+  /* Night before sunrise and after sunset (the night map's blue, as on the
+     card's day strip, but mixed into the bar's grey so it shows on the night
+     map too), then daylight: yellow up to the chosen time, grey after it. */
+  --night-part: color-mix(in srgb, #2d3348 35%, #e5e7eb);
+  background: linear-gradient(
+    to right,
+    var(--night-part) var(--rise, 0%),
+    var(--sun-soft) var(--rise, 0%) var(--fill),
+    #e5e7eb var(--fill) var(--set, 100%),
+    var(--night-part) var(--set, 100%)
+  );
   appearance: none;
   cursor: pointer;
 }
@@ -119,20 +129,19 @@
 .time-slider::-webkit-slider-thumb {
   width: 24px;
   height: 24px;
-  border: 4px solid #fff;
+  border: 4px solid var(--sun-soft);
   border-radius: 50%;
-  background: var(--sun-dark);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   appearance: none;
 }
 
 .time-slider::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: 4px solid #fff;
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--sun-soft);
   border-radius: 50%;
-  background: var(--sun-dark);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+  background: #fff;
 }
 
 /* Hour labels centred on their values: the same 12 px inset as the thumb's
@@ -151,6 +160,29 @@
   bottom: 0;
   translate: -50% 0;
   line-height: 16px;
+}
+
+/* A small mark under the bar, above its label, in the bar's colours. */
+.time-tick::before {
+  content: '';
+  position: absolute;
+  /* Hangs from the bar's lower edge (tucked under it, so no hairline shows
+     between them) into the 8 px gap above the label. */
+  top: -12px;
+  left: 50%;
+  width: 2px;
+  height: 10px;
+  translate: -50% 0;
+  border-radius: 1px;
+  background: #e5e7eb;
+}
+
+.time-tick.is-past::before {
+  background: var(--sun-soft);
+}
+
+.time-tick.is-night::before {
+  background: color-mix(in srgb, #2d3348 35%, #e5e7eb);
 }
 
 /* Filters */
