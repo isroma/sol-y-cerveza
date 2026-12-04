@@ -126,4 +126,8 @@
   .time-footer .time-value {
     font-size: 24px;
   }
+
+  .time-footer .time-hint {
+    left: calc(50% + 42px);
+  }
 }

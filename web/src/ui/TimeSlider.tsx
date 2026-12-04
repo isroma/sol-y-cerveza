@@ -18,6 +18,8 @@ type Props = {
   now: number
   sunrise: number | null
   sunset: number | null
+  /** First visit: a "Desliza la hora" pill by the clock, the knob pulsing. */
+  hint?: boolean
 }
 
 const inRange = (m: number | null): m is number =>
@@ -32,6 +34,7 @@ export function TimeSlider({
   now,
   sunrise,
   sunset,
+  hint = false,
 }: Props) {
   const clamped = Math.min(SLIDER_END, Math.max(SLIDER_START, minutes))
   const percent = percentOf(clamped)
@@ -41,11 +44,18 @@ export function TimeSlider({
   const night = (m: number) =>
     (sunrise !== null && m < sunrise) || (sunset !== null && m > sunset)
   return (
-    <section className="time" aria-label="Hora">
+    <section className={hint ? 'time time--hint' : 'time'} aria-label="Hora">
       <div className="time-header">
         <output className="time-value" aria-live="polite">
           {formatClock(minutes)}
         </output>
+        {hint && (
+          <span className="time-hint" aria-hidden="true">
+            <span className="time-hint-arrow">‹</span>
+            Desliza la hora
+            <span className="time-hint-arrow">›</span>
+          </span>
+        )}
       </div>
       <p className="visually-hidden">
         {[

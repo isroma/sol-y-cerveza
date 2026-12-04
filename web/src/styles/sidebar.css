@@ -96,6 +96,78 @@
   margin-bottom: var(--space-3);
 }
 
+/* First visit: "‹ Desliza la hora ›" beside the clock (which stays centred)
+   and a pulsing knob, until the time moves (TimeSlider, firstVisit.ts). */
+.time-header {
+  position: relative;
+}
+
+.time-hint {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 50px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  translate: 0 -50%;
+  pointer-events: none;
+  animation: hint-in 0.3s ease-out both;
+}
+
+.time-hint-arrow {
+  display: inline-block;
+  font-size: 15px;
+  line-height: 1;
+  animation: time-hint-sway 1.4s ease-in-out infinite;
+}
+
+.time-hint-arrow:last-child {
+  animation-direction: reverse;
+}
+
+.time--hint .time-slider::-webkit-slider-thumb {
+  animation: time-hint-knob 1.6s ease-out infinite;
+}
+
+.time--hint .time-slider::-moz-range-thumb {
+  animation: time-hint-knob 1.6s ease-out infinite;
+}
+
+@keyframes time-hint-sway {
+  50% {
+    translate: -3px 0;
+  }
+}
+
+@keyframes time-hint-knob {
+  0% {
+    box-shadow:
+      0 1px 4px rgba(0, 0, 0, 0.25),
+      0 0 0 0 rgba(255, 197, 61, 0.75);
+  }
+  100% {
+    box-shadow:
+      0 1px 4px rgba(0, 0, 0, 0.25),
+      0 0 0 14px rgba(255, 197, 61, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .time-hint,
+  .time-hint-arrow,
+  .time--hint .time-slider::-webkit-slider-thumb,
+  .time--hint .time-slider::-moz-range-thumb {
+    animation: none;
+  }
+}
+
 .time-value {
   font-size: 34px;
   line-height: 1;

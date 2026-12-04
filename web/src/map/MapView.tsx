@@ -48,6 +48,7 @@ import {
   hideBasemapBuildings,
   LIDAR_BUILDINGS,
 } from './lidarBuildings.ts'
+import { hintPin } from './hintPin.ts'
 import { TREES } from './layerIds.ts'
 import { addTreeCrowns, setLeafOff } from './treeCrowns.ts'
 
@@ -87,6 +88,8 @@ type Props = {
   onCenterChange?: (center: LatLon) => void
   /** Centres the map here, zoomed in to place a point (the report picker). */
   flyTo?: LatLon | null
+  /** First visit: one badge in view pulses with "Toca un bar" (#545). */
+  hintTap?: boolean
 }
 
 /** How long the card takes to shrink back into its badge (see .is-closing). */
@@ -106,6 +109,7 @@ export function MapView({
   leafOff = false,
   onCenterChange,
   flyTo = null,
+  hintTap = false,
 }: Props) {
   // The selected badge opens into a card below it, as its own marker.
   const cardEl = useMemo(() => {
@@ -497,6 +501,38 @@ export function MapView({
     minutes,
     viewTick,
   ])
+
+  // First visit: "Toca un bar" on one badge in view, until a card opens
+  // (hintPin.ts, pins.css). It moves only when its badge leaves the view.
+  useEffect(() => {
+    const map = mapRef.current
+    if (!ready || !map || !hintTap) return
+    const pins = pinsRef.current
+    let current: string | null = null
+    const place = () => {
+      const { clientWidth, clientHeight } = map.getContainer()
+      current = hintPin(
+        statusesRef.current.flatMap((s) => {
+          if (!pins.has(s.venue.id)) return []
+          const at = s.venue.terrace ?? s.venue.venue
+          const { x, y } = map.project([at.lon, at.lat])
+          return [{ id: s.venue.id, x, y, sunny: s.category === 'sun' }]
+        }),
+        clientWidth,
+        clientHeight,
+        current,
+      )
+      for (const [id, entry] of pins)
+        entry.el.classList.toggle('pin-marker--hint', id === current)
+    }
+    place()
+    map.on('moveend', place)
+    return () => {
+      map.off('moveend', place)
+      for (const entry of pins.values())
+        entry.el.classList.remove('pin-marker--hint')
+    }
+  }, [ready, hintTap, statuses])
 
   const selectedStatus = statuses.find((s) => s.venue.id === selectedId) ?? null
 

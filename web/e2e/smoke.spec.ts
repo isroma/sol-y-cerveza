@@ -385,3 +385,26 @@ test('the map comes back whole after a lost WebGL context', async ({
     })
   await expect(page.locator('.pin-marker')).toHaveCount(TERRACE_COUNT)
 })
+
+test('a first visit shows where to slide and what to tap, once', async ({
+  page,
+}) => {
+  await openApp(page)
+  const timeHint = page.locator('.time-hint')
+  const pinHint = page.locator('.pin-marker--hint')
+  await expect(timeHint).toHaveText(/Desliza la hora/)
+  await expect(pinHint).toHaveCount(0)
+  // Moving the time moves the hint onto a badge.
+  await page.getByRole('slider', { name: 'Hora del día' }).focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(timeHint).toHaveCount(0)
+  await expect(pinHint).toHaveCount(1)
+  // Opening a card ends the hints.
+  await pinHint.click()
+  await expect(page.locator('.pin-card')).toBeVisible()
+  await expect(pinHint).toHaveCount(0)
+  // The next visit shows none.
+  await page.reload()
+  await expect(page.locator('.pin').first()).toBeVisible()
+  await expect(timeHint).toHaveCount(0)
+})
