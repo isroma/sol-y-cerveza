@@ -40,6 +40,13 @@ import { TimeSlider } from './ui/TimeSlider.tsx'
 import { useMediaQuery } from './ui/useMediaQuery.ts'
 import { VenueList } from './ui/VenueList.tsx'
 import { startState, wasReloaded, writeUrlState } from './urlState.ts'
+import {
+  afterTime,
+  browserStorage,
+  isFirstVisit,
+  markHintsSeen,
+  type Hint,
+} from './ui/firstVisit.ts'
 
 type LoadState =
   | { status: 'loading' }
@@ -69,6 +76,14 @@ export function App() {
     startState(window.location.search, wasReloaded()),
   )
   const [time, setTime] = useState(linked.time)
+  // First visit: hints on the time bar, then on a badge (firstVisit.ts).
+  const [hint, setHint] = useState<Hint>(() =>
+    isFirstVisit(browserStorage()) ? 'time' : null,
+  )
+  // Seen as soon as they show, so they show on one visit only.
+  useEffect(() => {
+    if (hint !== null) markHintsSeen(browserStorage())
+  }, [hint])
   const minutes = time ?? now.minutes
   const date = now.date
   const [query, setQuery] = useState('')
@@ -198,6 +213,7 @@ export function App() {
 
   const chooseTime = useCallback((chosen: number) => {
     setTime(chosen)
+    setHint(afterTime)
     telemetry.trackSettled('time_change', hourOf(chosen))
   }, [])
 
@@ -210,12 +226,14 @@ export function App() {
   // again after the move picker): counted where it opens.
   const selectOnMap = useCallback((id: string | null) => {
     if (id !== null) telemetry.track('venue_open', id)
+    if (id !== null) setHint(null)
     setSelectedId(id)
   }, [])
 
   // Picking a venue from the list closes the menu so its map card shows.
   const selectFromList = useCallback((id: string | null) => {
     if (id !== null) telemetry.track('venue_open', id)
+    if (id !== null) setHint(null)
     setSelectedId(id)
     setMenuOpen(false)
     setPicking(null)
@@ -283,6 +301,7 @@ export function App() {
       now={now.minutes}
       sunrise={times?.sunrise ?? null}
       sunset={times?.sunset ?? null}
+      hint={hint === 'time'}
     />
   )
 
@@ -355,6 +374,7 @@ export function App() {
               leafOff={leafOffTrees && isLeafOff(date)}
               onCenterChange={picking ? setCenter : undefined}
               flyTo={flyTo}
+              hintTap={hint === 'tap' && selectedId === null && !picking}
             />
           </DraftContext>
         </StartMoveContext>
