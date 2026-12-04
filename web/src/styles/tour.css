@@ -20,6 +20,10 @@
   pointer-events: none;
 }
 
+.tour-hole.is-round {
+  border-radius: 50%;
+}
+
 .tour-hole.is-empty {
   top: 50%;
   left: 50%;

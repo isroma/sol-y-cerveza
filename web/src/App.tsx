@@ -308,14 +308,14 @@ export function App() {
   const tourSteps = useMemo<TourStep[]>(
     () => [
       {
-        title: 'Elige la hora',
-        text: 'Mueve la barra y mira qué terrazas tienen sol a cada hora de hoy.',
+        title: '¿A qué hora te apetece?',
+        text: 'Arrastra la barra y te enseñamos qué terrazas pillan sol a esa hora.',
         target: () =>
           document.querySelector('.time-slider')?.closest('.time') ?? null,
       },
       {
-        title: 'Toca un bar',
-        text: 'Verás cuánto sol le queda a su terraza y lo que cuesta la caña. Amarillo: sol ahora; gris: sombra.',
+        title: 'Elige tu terraza',
+        text: 'Toca cualquier bar y te contamos cuánto sol le queda y a cuánto está la caña. Los amarillos tienen sol ahora mismo.',
         target: () => {
           const area = document
             .querySelector('.map-area')
@@ -333,16 +333,24 @@ export function App() {
             }),
             area,
           )
-          return badges[at] ?? null
+          // The chosen badge grows (pins.css) and the spotlight follows it.
+          const badge = badges[at]
+          badge?.classList.add('pin-marker--tour')
+          return badge?.querySelector('.pin') ?? null
         },
+        round: true,
+        leave: () =>
+          document
+            .querySelectorAll('.pin-marker--tour')
+            .forEach((el) => el.classList.remove('pin-marker--tour')),
       },
       ...(canSend
         ? [
             {
-              title: 'Ayúdanos a completarlo',
+              title: 'Esto lo hacemos entre todos',
               text: phone
-                ? '¿Un precio, una terraza o un bar que ha cerrado? Toca «Sugerir un cambio» en la ficha del bar. ¿Falta alguno? Añádelo desde el menú.'
-                : '¿Un precio, una terraza o un bar que ha cerrado? Toca «Sugerir un cambio» en la ficha del bar. ¿Falta alguno? Añádelo aquí.',
+                ? '¿Has visto otro precio o un bar que ya cerró? Avísanos con «Sugerir un cambio» en su ficha. ¿Echas de menos tu bar? Añádelo desde el menú.'
+                : '¿Has visto otro precio o un bar que ya cerró? Avísanos con «Sugerir un cambio» en su ficha. ¿Echas de menos tu bar? Añádelo aquí.',
               target: () =>
                 document.querySelector(
                   phone

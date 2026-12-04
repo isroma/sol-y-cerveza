@@ -7,7 +7,14 @@ export type TourStep = {
   text: string
   /** What the step spotlights, looked up as the step shows; null: none. */
   target: () => Element | null
+  /** Undoes what `target` changed on the page, as the step ends. */
+  leave?: () => void
+  /** A round spotlight (a badge) rather than a rounded box. */
+  round?: boolean
 }
+
+/** How long a target takes to settle (a badge growing, pins.css). */
+const SETTLE_MS = 380
 
 /** Room round the spotlit element (px). */
 const PAD = 8
@@ -53,8 +60,14 @@ export function Tour({
         setCardSize({ width: card.offsetWidth, height: card.offsetHeight })
     }
     measure()
+    // Measured again once the target has settled (the badge grows).
+    const settle = window.setTimeout(measure, SETTLE_MS)
     window.addEventListener('resize', measure)
-    return () => window.removeEventListener('resize', measure)
+    return () => {
+      clearTimeout(settle)
+      window.removeEventListener('resize', measure)
+      step.leave?.()
+    }
   }, [step])
 
   useEffect(() => nextRef.current?.focus(), [index])
@@ -82,7 +95,13 @@ export function Tour({
       aria-describedby="tour-text"
     >
       <div
-        className={target ? 'tour-hole' : 'tour-hole is-empty'}
+        className={
+          !target
+            ? 'tour-hole is-empty'
+            : step.round
+              ? 'tour-hole is-round'
+              : 'tour-hole'
+        }
         aria-hidden="true"
         style={
           target
@@ -117,7 +136,7 @@ export function Tour({
             className="tour-next"
             onClick={() => (last ? onClose() : setIndex(index + 1))}
           >
-            {last ? 'Entendido' : 'Siguiente'}
+            {last ? '¡A por la caña!' : 'Siguiente'}
           </button>
         </div>
       </div>

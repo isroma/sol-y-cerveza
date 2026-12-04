@@ -391,14 +391,17 @@ test.describe('a first visit', () => {
 
   test('gets a guided tour, once', async ({ page }) => {
     await openApp(page)
-    const tour = page.getByRole('dialog', { name: 'Elige la hora' })
+    const tour = page.getByRole('dialog', { name: '¿A qué hora te apetece?' })
     await expect(tour).toBeVisible()
     await expect(tour).toContainText('1 de 2')
     await tour.getByRole('button', { name: 'Siguiente' }).click()
-    const tap = page.getByRole('dialog', { name: 'Toca un bar' })
+    const tap = page.getByRole('dialog', { name: 'Elige tu terraza' })
     await expect(tap).toContainText('2 de 2')
-    await tap.getByRole('button', { name: 'Entendido' }).click()
+    // One badge grows for the step, and shrinks back after it.
+    await expect(page.locator('.pin-marker--tour')).toHaveCount(1)
+    await tap.getByRole('button', { name: '¡A por la caña!' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.locator('.pin-marker--tour')).toHaveCount(0)
     // The next visit shows none.
     await page.reload()
     await expect(page.locator('.pin').first()).toBeVisible()
@@ -408,7 +411,7 @@ test.describe('a first visit', () => {
 
   test('can skip the tour', async ({ page }) => {
     await openApp(page)
-    const tour = page.getByRole('dialog', { name: 'Elige la hora' })
+    const tour = page.getByRole('dialog', { name: '¿A qué hora te apetece?' })
     await tour.getByRole('button', { name: 'Saltar' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })

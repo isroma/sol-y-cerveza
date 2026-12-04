@@ -651,19 +651,21 @@ test.describe('a first visit', () => {
 
   test('ends the tour on how to contribute', async ({ page }) => {
     await page.goto('./')
-    const first = page.getByRole('dialog', { name: 'Elige la hora' })
+    const first = page.getByRole('dialog', { name: '¿A qué hora te apetece?' })
     await expect(first).toContainText('1 de 3', { timeout: 15_000 })
     await first.getByRole('button', { name: 'Siguiente' }).click()
     await page
-      .getByRole('dialog', { name: 'Toca un bar' })
+      .getByRole('dialog', { name: 'Elige tu terraza' })
       .getByRole('button', { name: 'Siguiente' })
       .click()
-    const help = page.getByRole('dialog', { name: 'Ayúdanos a completarlo' })
+    const help = page.getByRole('dialog', {
+      name: 'Esto lo hacemos entre todos',
+    })
     await expect(help).toContainText('3 de 3')
     await expect(help).toContainText('Sugerir un cambio')
     await expect(help).toContainText(isPhone(page) ? 'menú' : 'aquí')
     await shot(page, '9-tour-contribute')
-    await help.getByRole('button', { name: 'Entendido' }).click()
+    await help.getByRole('button', { name: '¡A por la caña!' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })

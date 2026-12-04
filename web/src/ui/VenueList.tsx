@@ -50,7 +50,7 @@ export function VenueList({
             title="¿Falta un bar? Añádelo"
             onClick={() => onAdd()}
           >
-            + Añadir
+            + Añadir bar
           </button>
         )}
       </div>
