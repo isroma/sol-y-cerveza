@@ -105,7 +105,7 @@
 .time-hint {
   position: absolute;
   top: 50%;
-  left: calc(50% + 50px);
+  left: calc(50% + 54px);
   display: flex;
   align-items: center;
   gap: 4px;
