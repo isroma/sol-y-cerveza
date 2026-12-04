@@ -355,7 +355,7 @@
   background: var(--surface-hover);
 }
 
-/* Adding a missing venue (issue #201): "+ Añadir" beside the list's count,
+/* Adding a missing venue (issue #201): "+ Añadir bar" beside the list's count,
    and an offer when a search finds no bar of that name. */
 .results-head {
   display: flex;
@@ -369,20 +369,25 @@
   margin: 0;
 }
 
+/* "+ Añadir bar": a filled sun pill, always on one line. */
 .add-venue {
   flex: none;
-  padding: 0;
+  align-self: center;
+  height: 30px;
+  padding: 0 12px;
   border: 0;
-  background: none;
-  color: var(--sun-dark);
+  border-radius: 999px;
+  background: var(--sun-soft);
+  color: #1f2328;
   font: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .add-venue:hover {
-  text-decoration: underline;
+  background: color-mix(in srgb, var(--sun-soft) 85%, #000);
 }
 
 .empty--search {
@@ -415,7 +420,6 @@
 }
 
 /* At night the dark amber is too dim on the dark sidebar. */
-.app.is-night .add-venue,
 .app.is-night .add-venue-offer strong {
   color: var(--sun-soft);
 }
