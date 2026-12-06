@@ -32,5 +32,8 @@
   },
   "dependencies": {
     "suncalc": "^2.1.4"
+  },
+  "overrides": {
+    "ws": "^8.23.1"
   }
 }
