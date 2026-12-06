@@ -8,6 +8,7 @@
  * of ADR-0009 (#210); a pin with `terrace: false` contradicts itself.
  */
 import { parseSuggestion, type Suggestion } from './logic.ts'
+import { fail, isRecord, isToken, type Parsed } from './parse.ts'
 import { parseReport, type Report } from './reports.ts'
 import type { SkyKind } from './sun.ts'
 import { VENUE_ID } from '../../web/src/data/geo.ts'
@@ -24,99 +25,130 @@ export type Change = {
   sky: SkyKind | null
 }
 
+type Fields = Record<string, unknown>
+
+/** Field rules every change obeys, in order: the first broken one names the error. */
+const FLAG_RULES: readonly (readonly [string, (fields: Fields) => boolean])[] =
+  [
+    ['closed', (f) => f['closed'] !== undefined && f['closed'] !== true],
+    ['sun', (f) => f['sun'] !== undefined && f['sun'] !== true],
+    ['shade', (f) => f['shade'] !== undefined && f['shade'] !== true],
+    ['sun and shade', (f) => f['sun'] === true && f['shade'] === true],
+    [
+      'terrace',
+      (f) => f['terrace'] !== undefined && typeof f['terrace'] !== 'boolean',
+    ],
+    // Tables at a spot on a venue with no terrace: refused, not guessed at.
+    [
+      'pin with no terrace',
+      (f) => f['pin'] !== undefined && f['terrace'] === false,
+    ],
+  ]
+
+/**
+ * The parts that are venue reports (parseReport), in order: when each is
+ * present, the fields it adds to the report (null when the part itself is
+ * malformed), and the prefix of its errors.
+ */
+const REPORT_PARTS: readonly {
+  kind: 'move' | 'closed' | 'terrace' | 'pin'
+  present: (value: unknown) => boolean
+  fields: (value: unknown) => Fields | null
+  prefix: string
+}[] = [
+  {
+    kind: 'move',
+    present: (v) => v !== undefined,
+    fields: (v) => (isRecord(v) ? v : null),
+    prefix: 'move ',
+  },
+  {
+    kind: 'closed',
+    present: (v) => v === true,
+    fields: () => ({}),
+    prefix: '',
+  },
+  {
+    kind: 'terrace',
+    present: (v) => typeof v === 'boolean',
+    fields: (v) => ({ terrace: v }),
+    prefix: '',
+  },
+  {
+    kind: 'pin',
+    present: (v) => v !== undefined,
+    fields: (v) => (isRecord(v) ? v : null),
+    prefix: 'pin ',
+  },
+]
+
+/** The price part (parseSuggestion), none, or why it is invalid. */
+function pricePart(
+  price: unknown,
+  venueId: string,
+  token: string,
+): Suggestion | null | string {
+  if (price === undefined) return null
+  if (!isRecord(price)) return 'price'
+  const parsed = parseSuggestion({ ...price, venueId, token })
+  return parsed.ok ? parsed.value : `price ${parsed.error}`
+}
+
+/** The venue reports in the body, or why one is invalid. */
+function reportParts(
+  fields: Fields,
+  venueId: string,
+  token: string,
+): Report[] | string {
+  const reports: Report[] = []
+  for (const part of REPORT_PARTS) {
+    const value = fields[part.kind]
+    if (!part.present(value)) continue
+    const extra = part.fields(value)
+    if (extra === null) return part.kind
+    const parsed = parseReport({ ...extra, kind: part.kind, venueId, token })
+    if (!parsed.ok) return part.prefix + parsed.error
+    reports.push(parsed.value)
+  }
+  return reports
+}
+
+function skyOf(fields: Fields): SkyKind | null {
+  if (fields['sun'] === true) return 'sun'
+  return fields['shade'] === true ? 'shade' : null
+}
+
 /**
  * The change and Turnstile token in a request body, or why it is invalid.
- * The owner's changes (`owner`) carry no token.
+ * The owner's changes (`owner`) carry no token: they are parsed as a
+ * visitor's, with a stand-in.
  */
-export function parseChange(
-  body: unknown,
-  owner = false,
-): { ok: true; value: Change; token: string } | { ok: false; error: string } {
-  if (typeof body !== 'object' || body === null)
-    return { ok: false, error: 'body' }
-  const { venueId, token, price, move, closed, sun, shade, terrace, pin } =
-    body as Record<string, unknown>
-  if (typeof venueId !== 'string') return { ok: false, error: 'venueId' }
-  // The owner's changes need no bot check; the parts are parsed as a visitor's.
-  const checked = owner ? 'owner' : token
-  if (
-    typeof checked !== 'string' ||
-    checked.length === 0 ||
-    checked.length > 4096
-  )
-    return { ok: false, error: 'token' }
-  if (closed !== undefined && closed !== true)
-    return { ok: false, error: 'closed' }
-  if (sun !== undefined && sun !== true) return { ok: false, error: 'sun' }
-  if (shade !== undefined && shade !== true)
-    return { ok: false, error: 'shade' }
-  if (sun === true && shade === true)
-    return { ok: false, error: 'sun and shade' }
-  const sky: SkyKind | null =
-    sun === true ? 'sun' : shade === true ? 'shade' : null
-  if (terrace !== undefined && typeof terrace !== 'boolean')
-    return { ok: false, error: 'terrace' }
-  // Tables at a spot on a venue with no terrace: refused, not guessed at.
-  if (pin !== undefined && terrace === false)
-    return { ok: false, error: 'pin with no terrace' }
+export function parseChange(body: unknown, owner = false): Parsed<Change> {
+  if (!isRecord(body)) return fail('body')
+  const { venueId } = body
+  if (typeof venueId !== 'string') return fail('venueId')
+  const token = owner ? 'owner' : body['token']
+  if (!isToken(token)) return fail('token')
+  const broken = FLAG_RULES.find(([, isBroken]) => isBroken(body))
+  if (broken) return fail(broken[0])
+  const change = changeParts(body, venueId, token)
+  return typeof change === 'string'
+    ? fail(change)
+    : { ok: true, value: change, token }
+}
 
-  let suggestion: Suggestion | null = null
-  if (price !== undefined) {
-    if (typeof price !== 'object' || price === null)
-      return { ok: false, error: 'price' }
-    const parsed = parseSuggestion({ ...price, venueId, token: checked })
-    if (!parsed.ok) return { ok: false, error: `price ${parsed.error}` }
-    suggestion = parsed.value
-  }
-
-  const reports: Report[] = []
-  if (move !== undefined) {
-    if (typeof move !== 'object' || move === null)
-      return { ok: false, error: 'move' }
-    const parsed = parseReport({
-      ...move,
-      kind: 'move',
-      venueId,
-      token: checked,
-    })
-    if (!parsed.ok) return { ok: false, error: `move ${parsed.error}` }
-    reports.push(parsed.value)
-  }
-  if (closed === true) {
-    const parsed = parseReport({ kind: 'closed', venueId, token: checked })
-    if (!parsed.ok) return { ok: false, error: parsed.error }
-    reports.push(parsed.value)
-  }
-  if (typeof terrace === 'boolean') {
-    const parsed = parseReport({
-      kind: 'terrace',
-      venueId,
-      terrace,
-      token: checked,
-    })
-    if (!parsed.ok) return { ok: false, error: parsed.error }
-    reports.push(parsed.value)
-  }
-  if (pin !== undefined) {
-    if (typeof pin !== 'object' || pin === null)
-      return { ok: false, error: 'pin' }
-    const parsed = parseReport({
-      ...pin,
-      kind: 'pin',
-      venueId,
-      token: checked,
-    })
-    if (!parsed.ok) return { ok: false, error: `pin ${parsed.error}` }
-    reports.push(parsed.value)
-  }
-
-  if (!suggestion && reports.length === 0 && sky === null)
-    return { ok: false, error: 'empty' }
+/** The change's parts, or why one is invalid (or there are none). */
+function changeParts(
+  body: Fields,
+  venueId: string,
+  token: string,
+): Change | string {
+  const price = pricePart(body['price'], venueId, token)
+  if (typeof price === 'string') return price
+  const reports = reportParts(body, venueId, token)
+  if (typeof reports === 'string') return reports
+  const sky = skyOf(body)
+  if (!price && reports.length === 0 && sky === null) return 'empty'
   // parseSuggestion and parseReport have checked venueId when either ran.
-  if (!VENUE_ID.test(venueId)) return { ok: false, error: 'venueId' }
-  return {
-    ok: true,
-    value: { venueId, price: suggestion, reports, sky },
-    token: checked,
-  }
+  return VENUE_ID.test(venueId) ? { venueId, price, reports, sky } : 'venueId'
 }

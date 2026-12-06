@@ -7,6 +7,7 @@ import {
   type Item,
 } from '../../web/src/data/prices.ts'
 import { VENUE_ID } from '../../web/src/data/geo.ts'
+import { fail, isIntIn, isRecord, isToken, type Parsed } from './parse.ts'
 
 /** Distinct people who must suggest the same price before the app shows it. */
 export const THRESHOLD = 5
@@ -45,35 +46,24 @@ function isBrand(value: unknown): value is Brand {
   return BRANDS.some((brand) => brand === value)
 }
 
+const isVenueId = (value: unknown): value is string =>
+  typeof value === 'string' && VENUE_ID.test(value)
+
+/** A tercio needs a known brand; a caña has none (null). */
+const validBrand = (item: Item, brand: unknown): boolean =>
+  item === 'tercio' ? isBrand(brand) : brand === null
+
 /** The suggestion and Turnstile token in a request body, or why it is invalid. */
-export function parseSuggestion(
-  body: unknown,
-):
-  | { ok: true; value: Suggestion; token: string }
-  | { ok: false; error: string } {
-  if (typeof body !== 'object' || body === null)
-    return { ok: false, error: 'body' }
-  const { venueId, item, brand, cents, token } = body as Record<string, unknown>
-  if (typeof venueId !== 'string' || !VENUE_ID.test(venueId))
-    return { ok: false, error: 'venueId' }
-  if (!isItem(item)) return { ok: false, error: 'item' }
-  if (item === 'tercio' ? !isBrand(brand) : brand !== null)
-    return { ok: false, error: 'brand' }
-  const [min, max] = SUGGEST_RANGE[item]
-  if (
-    typeof cents !== 'number' ||
-    !Number.isInteger(cents) ||
-    cents < min ||
-    cents > max
-  )
-    return { ok: false, error: 'cents' }
-  if (typeof token !== 'string' || token.length === 0 || token.length > 4096)
-    return { ok: false, error: 'token' }
-  return {
-    ok: true,
-    value: { venueId, item, brand: isBrand(brand) ? brand : null, cents },
-    token,
-  }
+export function parseSuggestion(body: unknown): Parsed<Suggestion> {
+  if (!isRecord(body)) return fail('body')
+  const { venueId, item, brand, cents, token } = body
+  if (!isVenueId(venueId)) return fail('venueId')
+  if (!isItem(item)) return fail('item')
+  if (!validBrand(item, brand)) return fail('brand')
+  if (!isIntIn(cents, ...SUGGEST_RANGE[item])) return fail('cents')
+  if (!isToken(token)) return fail('token')
+  const value = { venueId, item, brand: isBrand(brand) ? brand : null, cents }
+  return { ok: true, value, token }
 }
 
 export type PriceGroup = {
@@ -137,15 +127,11 @@ export type PriceResolution = {
 
 /** An admin decision on a suggested price (`{venueId, item, brand, cents, status}`), or null. */
 export function parsePriceResolution(body: unknown): PriceResolution | null {
-  if (typeof body !== 'object' || body === null) return null
-  const { venueId, item, brand, cents, status } = body as Record<
-    string,
-    unknown
-  >
-  if (typeof venueId !== 'string' || !VENUE_ID.test(venueId) || !isItem(item))
-    return null
+  if (!isRecord(body)) return null
+  const { venueId, item, brand, cents, status } = body
+  if (!isVenueId(venueId) || !isItem(item)) return null
+  if (!isIntIn(cents, -Infinity, Infinity)) return null
   if (brand !== null && typeof brand !== 'string') return null
-  if (typeof cents !== 'number' || !Number.isInteger(cents)) return null
   if (status !== 'accepted' && status !== 'rejected') return null
   return { venueId, item, brand: brand ?? '', cents, status }
 }
@@ -232,31 +218,35 @@ export function madridDate(now: Date): string {
   )
 }
 
+/** An embedded IPv4 tail (::ffff:1.2.3.4) as two hextets; null when an octet is out of range. */
+function withoutIpv4Tail(ip: string): string | null {
+  const v4 = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(ip)
+  if (!v4) return ip
+  const octets = v4.slice(1).map(Number)
+  if (octets.some((o) => o > 255)) return null
+  const [a = 0, b = 0, c = 0, d = 0] = octets
+  const hextet = (hi: number, lo: number) => ((hi << 8) | lo).toString(16)
+  return `${ip.slice(0, v4.index)}${hextet(a, b)}:${hextet(c, d)}`
+}
+
+/** The 8 hextet strings of an address with at most one `::`, or null. */
+function hextetGroups(text: string): string[] | null {
+  const halves = text.split('::')
+  const split = (part = '') => (part === '' ? [] : part.split(':'))
+  const head = split(halves[0])
+  if (halves.length === 1) return head.length === 8 ? head : null
+  const tail = split(halves[1])
+  const missing = 8 - head.length - tail.length
+  if (halves.length > 2 || missing < 1) return null
+  return [...head, ...Array<string>(missing).fill('0'), ...tail]
+}
+
 /** Expands an IPv6 address to 8 hextets, or null when it isn't one. */
 function ipv6Hextets(ip: string): number[] | null {
   if (!ip.includes(':') || ip.includes('%')) return null
-  let text = ip
-  // An embedded IPv4 tail (::ffff:1.2.3.4) becomes two hextets.
-  const v4 = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(text)
-  if (v4) {
-    const octets = v4.slice(1).map(Number)
-    if (octets.some((o) => o > 255)) return null
-    const [a = 0, b = 0, c = 0, d = 0] = octets
-    text = `${text.slice(0, v4.index)}${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`
-  }
-  const halves = text.split('::')
-  if (halves.length > 2) return null
-  const parse = (part: string) => (part === '' ? [] : part.split(':'))
-  const head = parse(halves[0] ?? '')
-  const tail = halves.length === 2 ? parse(halves[1] ?? '') : []
-  const missing = 8 - head.length - tail.length
-  if (halves.length === 2 ? missing < 1 : missing !== 0) return null
-  const groups = [
-    ...head,
-    ...Array<string>(halves.length === 2 ? missing : 0).fill('0'),
-    ...tail,
-  ]
-  if (!groups.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g))) return null
+  const text = withoutIpv4Tail(ip)
+  const groups = text === null ? null : hextetGroups(text)
+  if (!groups?.every((g) => /^[0-9a-fA-F]{1,4}$/.test(g))) return null
   return groups.map((g) => parseInt(g, 16))
 }
 
@@ -328,9 +318,11 @@ export function saltUsable(salt: string | undefined): salt is string {
  */
 export function turnstilePassed(
   result: unknown,
-  allowedOrigins: string,
-  testSecret: boolean,
-  expectedAction: string,
+  {
+    allowedOrigins,
+    testSecret,
+    expectedAction,
+  }: { allowedOrigins: string; testSecret: boolean; expectedAction: string },
 ): boolean {
   if (typeof result !== 'object' || result === null) return false
   const { success, hostname, action } = result as Record<string, unknown>

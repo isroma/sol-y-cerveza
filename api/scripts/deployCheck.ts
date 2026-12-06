@@ -69,7 +69,7 @@ export async function fingerprint(
     throw new Error('no wrangler version in node_modules')
   inputs.push(['wrangler-version', version])
 
-  inputs.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+  inputs.sort(([a], [b]) => Number(a > b) - Number(a < b))
   const manifest = inputs
     .map(([label, content]) => `${sha256(content)}  ${label}\n`)
     .join('')
@@ -104,6 +104,11 @@ export async function liveBuild(
     return { ok: false, problem: `no answer (${String(error)})` }
   }
   if (status !== 200) return { ok: false, problem: `HTTP ${status}` }
+  return parseVersion(text)
+}
+
+/** A /v1/version answer's build; any doubt is a problem. */
+function parseVersion(text: string): Live {
   if (text.length > MAX_ANSWER) return { ok: false, problem: 'answer too long' }
   let body: unknown
   try {
@@ -174,6 +179,13 @@ export async function decide(
 
 export type Verification = { ok: boolean; annotation: string }
 
+const VERIFY_DEFAULTS = {
+  attempts: 13,
+  intervalMs: 5000,
+  timeoutMs: 5000,
+  sleep: (ms: number) => new Promise<void>((done) => setTimeout(done, ms)),
+}
+
 /**
  * Asks the live Worker for its build until it reports `build`: `attempts`
  * tries, `intervalMs` apart. Without a URL it can't check, and says so.
@@ -195,12 +207,10 @@ export async function verify(
       ok: true,
       annotation: `::warning::PRICES_API is not set, so nothing checked that the live Worker runs build ${build}.`,
     }
-  const {
-    attempts = 13,
-    intervalMs = 5000,
-    timeoutMs = 5000,
-    sleep = (ms: number) => new Promise((done) => setTimeout(done, ms)),
-  } = options
+  const { attempts, intervalMs, timeoutMs, sleep } = {
+    ...VERIFY_DEFAULTS,
+    ...options,
+  }
   let last: Live = { ok: false, problem: 'not asked' }
   for (let attempt = 1; attempt <= attempts; attempt++) {
     last = await liveBuild(baseUrl, timeoutMs, options.fetch)

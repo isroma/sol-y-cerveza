@@ -13,6 +13,7 @@
 import { getPosition } from 'suncalc'
 import type { LatLon } from '../../web/src/data/geo.ts'
 import { madridDate } from './logic.ts'
+import { compareText } from './parse.ts'
 
 /** Distinct networks that must report sun in a slice of sky before it is served. */
 export const SUN_THRESHOLD = 3
@@ -345,9 +346,11 @@ function runs(bins: readonly (BinCap | null)[]): Run[] {
 }
 
 function correction(
-  venueId: string,
-  leafOff: boolean,
-  confirmed: boolean,
+  {
+    venueId,
+    leafOff,
+    confirmed,
+  }: Pick<SunCorrection, 'venueId' | 'leafOff' | 'confirmed'>,
   run: Run,
 ): SunCorrection {
   return {
@@ -413,37 +416,63 @@ function consensusBySeason(
  * floors of shade reports. Sorted by venueId, leafOff, confirmed, from.
  */
 export function sunCorrections(
-  rows: readonly SunRow[],
-  rejections: readonly RejectionRow[],
+  { rows, rejections }: SunState,
   now: number,
   kind: SkyKind = 'sun',
 ): SunCorrection[] {
-  const from = since(now)
-  const corrections: SunCorrection[] = []
-  for (const [key, bins] of consensusBySeason(rows, rejections, now)) {
-    const [venueId = '', season, keyKind] = key.split('|')
-    if (keyKind !== kind) continue
-    const leafOff = season === '1'
-    for (const run of runs(bins))
-      corrections.push(correction(venueId, leafOff, false, run))
-  }
-  const accepted = rows.filter(
-    (r) =>
-      r.status === 'accepted' && r.created_at >= from && kindOf(r) === kind,
-  )
-  for (const group of groupBySeason(accepted).values()) {
-    const venueId = group[0]?.venue_id ?? ''
-    const leafOff = Boolean(group[0]?.leaf_off)
-    for (const run of runs(confirmedBins(group, kind)))
-      corrections.push(correction(venueId, leafOff, true, run))
-  }
-  return corrections.sort(
+  return [
+    ...consensusRuns({ rows, rejections }, now, kind),
+    ...confirmedRuns(rows, now, kind),
+  ].sort(
     (a, b) =>
-      (a.venueId < b.venueId ? -1 : a.venueId > b.venueId ? 1 : 0) ||
+      compareText(a.venueId, b.venueId) ||
       Number(a.leafOff) - Number(b.leafOff) ||
       Number(a.confirmed) - Number(b.confirmed) ||
       a.from - b.from,
   )
+}
+
+/** Every report not rejected and the standing rejections: what the rules read. */
+export type SunState = {
+  rows: readonly SunRow[]
+  rejections: readonly RejectionRow[]
+}
+
+/** Visitor consensus runs of one kind. */
+function consensusRuns(
+  { rows, rejections }: SunState,
+  now: number,
+  kind: SkyKind,
+): SunCorrection[] {
+  return [...consensusBySeason(rows, rejections, now)].flatMap(
+    ([key, bins]) => {
+      const [venueId = '', season, keyKind] = key.split('|')
+      if (keyKind !== kind) return []
+      const head = { venueId, leafOff: season === '1', confirmed: false }
+      return runs(bins).map((run) => correction(head, run))
+    },
+  )
+}
+
+/** Runs of accepted reports of one kind, in the window. */
+function confirmedRuns(
+  rows: readonly SunRow[],
+  now: number,
+  kind: SkyKind,
+): SunCorrection[] {
+  const from = since(now)
+  const accepted = rows.filter(
+    (r) =>
+      r.status === 'accepted' && r.created_at >= from && kindOf(r) === kind,
+  )
+  return [...groupBySeason(accepted).values()].flatMap((group) => {
+    const head = {
+      venueId: group[0]?.venue_id ?? '',
+      leafOff: Boolean(group[0]?.leaf_off),
+      confirmed: true,
+    }
+    return runs(confirmedBins(group, kind)).map((run) => correction(head, run))
+  })
 }
 
 const oneDecimal = (degrees: number) => Math.round(degrees * 10) / 10
@@ -507,9 +536,9 @@ export function sunQueue(
   return entries.sort(
     (a, b) =>
       b.reporters - a.reporters ||
-      (a.last > b.last ? -1 : a.last < b.last ? 1 : 0) ||
-      (a.venueId < b.venueId ? -1 : a.venueId > b.venueId ? 1 : 0) ||
+      compareText(b.last, a.last) ||
+      compareText(a.venueId, b.venueId) ||
       Number(a.leafOff) - Number(b.leafOff) ||
-      (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0),
+      compareText(a.kind, b.kind),
   )
 }

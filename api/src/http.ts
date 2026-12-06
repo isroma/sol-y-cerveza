@@ -72,3 +72,7 @@ export function bearer(request: Request, token: string | undefined): boolean {
     safeEqual(request.headers.get('Authorization') ?? '', `Bearer ${token}`)
   )
 }
+
+/** The visitor's address, as Cloudflare passes it. */
+export const clientIp = (request: Request): string =>
+  request.headers.get('CF-Connecting-IP') ?? 'unknown'

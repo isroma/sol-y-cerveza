@@ -77,68 +77,58 @@ import {
   sun,
 } from './routes/sun.ts'
 
+type Handler = (
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext,
+) => Promise<Response> | Response
+
+/** Every endpoint, by "METHOD path". */
+const ROUTES: Readonly<Record<string, Handler>> = {
+  'GET /v1/prices': prices,
+  'GET /v1/sun': sun,
+  'GET /v1/version': (_request, env) =>
+    json({ build: env.BUILD_ID || null }, 200, { 'Cache-Control': 'no-store' }),
+  'POST /v1/suggestions': suggest,
+  'POST /v1/changes': change,
+  'POST /v1/reports': report,
+  'POST /v1/events': postEvents,
+  'POST /v1/login': login,
+  'GET /v1/owner/check': () => json({ ok: true }, 200),
+  'PUT /v1/owner/prices': ownerPrice,
+  'DELETE /v1/owner/prices': ownerPrice,
+  'POST /v1/owner/changes': ownerChange,
+  'POST /v1/owner/reports': ownerReport,
+  'GET /v1/admin/owner-prices': (_request, env) => ownerPrices(env),
+  'GET /v1/admin/suggestions': (_request, env) => pending(env),
+  'POST /v1/admin/resolve': resolve,
+  'GET /v1/admin/reports': (_request, env) => pendingReports(env),
+  'POST /v1/admin/reports/resolve': resolveReports,
+  'GET /v1/admin/sun': (_request, env) => pendingSun(env),
+  'GET /v1/admin/sun/accepted': (_request, env) => acceptedSunReports(env),
+  'POST /v1/admin/sun/resolve': resolveSun,
+  'GET /v1/admin/stats': stats,
+}
+
+/** The token a path prefix needs: any path under it, known or not, answers 401 without it. */
+const GUARDS = [
+  ['/v1/owner/', 'OWNER_TOKEN'],
+  ['/v1/admin/', 'ADMIN_TOKEN'],
+] as const
+
 async function route(
   request: Request,
   env: Env,
   ctx: ExecutionContext,
 ): Promise<Response> {
   const { pathname } = new URL(request.url)
-  if (pathname === '/v1/prices' && request.method === 'GET')
-    return prices(request, env, ctx)
-  if (pathname === '/v1/sun' && request.method === 'GET')
-    return sun(request, env, ctx)
-  if (pathname === '/v1/version' && request.method === 'GET')
-    return json({ build: env.BUILD_ID || null }, 200, {
-      'Cache-Control': 'no-store',
-    })
-  if (pathname === '/v1/suggestions' && request.method === 'POST')
-    return suggest(request, env)
-  if (pathname === '/v1/changes' && request.method === 'POST')
-    return change(request, env)
-  if (pathname === '/v1/reports' && request.method === 'POST')
-    return report(request, env)
-  if (pathname === '/v1/events' && request.method === 'POST')
-    return postEvents(request, env)
-  if (pathname === '/v1/login' && request.method === 'POST')
-    return login(request, env)
-  if (pathname.startsWith('/v1/owner/')) {
-    if (!bearer(request, env.OWNER_TOKEN))
-      return json({ error: 'unauthorized' }, 401)
-    if (pathname === '/v1/owner/check' && request.method === 'GET')
-      return json({ ok: true }, 200)
-    if (
-      pathname === '/v1/owner/prices' &&
-      (request.method === 'PUT' || request.method === 'DELETE')
-    )
-      return ownerPrice(request, env)
-    if (pathname === '/v1/owner/changes' && request.method === 'POST')
-      return ownerChange(request, env)
-    if (pathname === '/v1/owner/reports' && request.method === 'POST')
-      return ownerReport(request, env)
-  }
-  if (pathname.startsWith('/v1/admin/')) {
-    if (!bearer(request, env.ADMIN_TOKEN))
-      return json({ error: 'unauthorized' }, 401)
-    if (pathname === '/v1/admin/owner-prices' && request.method === 'GET')
-      return ownerPrices(env)
-    if (pathname === '/v1/admin/suggestions' && request.method === 'GET')
-      return pending(env)
-    if (pathname === '/v1/admin/resolve' && request.method === 'POST')
-      return resolve(request, env)
-    if (pathname === '/v1/admin/reports' && request.method === 'GET')
-      return pendingReports(env)
-    if (pathname === '/v1/admin/reports/resolve' && request.method === 'POST')
-      return resolveReports(request, env)
-    if (pathname === '/v1/admin/sun' && request.method === 'GET')
-      return pendingSun(env)
-    if (pathname === '/v1/admin/sun/accepted' && request.method === 'GET')
-      return acceptedSunReports(env)
-    if (pathname === '/v1/admin/sun/resolve' && request.method === 'POST')
-      return resolveSun(request, env)
-    if (pathname === '/v1/admin/stats' && request.method === 'GET')
-      return stats(request, env)
-  }
-  return json({ error: 'not found' }, 404)
+  const guard = GUARDS.find(([prefix]) => pathname.startsWith(prefix))
+  if (guard && !bearer(request, env[guard[1]]))
+    return json({ error: 'unauthorized' }, 401)
+  const handler = ROUTES[`${request.method} ${pathname}`]
+  return handler
+    ? handler(request, env, ctx)
+    : json({ error: 'not found' }, 404)
 }
 
 export default {

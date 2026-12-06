@@ -63,13 +63,21 @@ describe('turnstilePassed', () => {
   }
 
   it('accepts our action on our hostname', () => {
-    expect(turnstilePassed(pass, origins, false, 'suggest')).toBe(true)
+    expect(
+      turnstilePassed(pass, {
+        allowedOrigins: origins,
+        testSecret: false,
+        expectedAction: 'suggest',
+      }),
+    ).toBe(true)
     expect(
       turnstilePassed(
         { ...pass, hostname: 'localhost' },
-        origins,
-        false,
-        'suggest',
+        {
+          allowedOrigins: origins,
+          testSecret: false,
+          expectedAction: 'suggest',
+        },
       ),
     ).toBe(true)
   })
@@ -81,28 +89,56 @@ describe('turnstilePassed', () => {
     ['no action', { success: true, hostname: 'isroma.github.io' }],
     ['not an object', null],
   ])('refuses %s', (_, result) => {
-    expect(turnstilePassed(result, origins, false, 'suggest')).toBe(false)
+    expect(
+      turnstilePassed(result, {
+        allowedOrigins: origins,
+        testSecret: false,
+        expectedAction: 'suggest',
+      }),
+    ).toBe(false)
   })
 
   it('checks the action the caller expects', () => {
     expect(
-      turnstilePassed({ ...pass, action: 'report' }, origins, false, 'report'),
+      turnstilePassed(
+        { ...pass, action: 'report' },
+        {
+          allowedOrigins: origins,
+          testSecret: false,
+          expectedAction: 'report',
+        },
+      ),
     ).toBe(true)
-    expect(turnstilePassed(pass, origins, false, 'report')).toBe(false)
+    expect(
+      turnstilePassed(pass, {
+        allowedOrigins: origins,
+        testSecret: false,
+        expectedAction: 'report',
+      }),
+    ).toBe(false)
   })
 
   it('skips hostname and action for test secrets, but not success', () => {
     expect(
       turnstilePassed(
         { success: true, hostname: 'example.com' },
-        origins,
-        true,
-        'suggest',
+        {
+          allowedOrigins: origins,
+          testSecret: true,
+          expectedAction: 'suggest',
+        },
       ),
     ).toBe(true)
-    expect(turnstilePassed({ success: false }, origins, true, 'suggest')).toBe(
-      false,
-    )
+    expect(
+      turnstilePassed(
+        { success: false },
+        {
+          allowedOrigins: origins,
+          testSecret: true,
+          expectedAction: 'suggest',
+        },
+      ),
+    ).toBe(false)
   })
 
   it('recognises only the documented test secrets', () => {
