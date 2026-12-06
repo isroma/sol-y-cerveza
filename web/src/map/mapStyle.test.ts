@@ -76,9 +76,9 @@ describe('sunlitStyle', () => {
         'interpolate',
         ['linear'],
         ['zoom'],
-        15.3,
+        15,
         0,
-        15.6,
+        15.3,
         1,
       ],
     })
