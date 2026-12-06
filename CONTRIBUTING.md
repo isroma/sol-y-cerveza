@@ -69,6 +69,7 @@ Add or update tests with your change: tests sit next to the code (`foo.ts` → `
 - **Screenshots:** a PR that changes how the app looks carries before and after screenshots at desktop and phone width in its "Screenshots" section.
 - **TypeScript:** `strict`, no `any`, avoid `as`; validate external data with zod at the boundary (the app imports `zod/mini`); named exports; no `console.log`.
 - **Python:** type hints everywhere (mypy strict), absolute imports, no bare `except`, deterministic output. Network calls only in fetch stages, cached in `pipeline/.cache/`; tests never call live APIs.
+- **Complexity limits** (lint-enforced): a function's complexity at most 10, nesting at most 3, at most 3 parameters (pass an object), at most 80 lines, no nested ternaries; Ruff's `C901` and `PLR09xx` for Python. Files that broke them before the rules came in are listed in `web/.oxlintrc.json` and `pipeline/pyproject.toml`: when you work in one, simplify it and take it off the list. Never add a file to it.
 - **Decisions:** a change to what the app claims (how sun is computed, how prices are trusted, what data is kept) gets an [ADR](docs/adr/) first.
 - **Privacy:** if your change alters what the app stores or sends, what the API keeps, or which providers it loads, update the [Privacy section of the README](README.md#privacy) in the same PR.
 

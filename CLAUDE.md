@@ -81,6 +81,11 @@ Parked: not now. They may come back later, but don't propose or start them unles
 - Follow [`docs/design/README.md`](docs/design/README.md) for colours, type, components, copy and map behaviour. Use its tokens; don't invent new colours. Update the standards in the same PR when the look changes.
 - Desktop and phone move together. Every web UI change covers both widths (desktop ≥ 900 px, phone below) in the same PR: shared map behaviour works on both, and layout differences are deliberate and written down in the design standards (§5 Phones). Check both widths before pushing.
 
+### Complexity
+
+- Lint enforces: complexity ≤ 10, nesting ≤ 3, ≤ 3 parameters (use an object), functions ≤ 80 lines, no nested ternaries (oxlint in `web/` and `api/`), and Ruff `C901` / `PLR0911` / `PLR0912` / `PLR0913` / `PLR0915` in `pipeline/` (#583). Prefer discriminated unions and lookup tables over flag soups and `if` chains.
+- The exemption lists (the last `overrides` entry in `web/.oxlintrc.json`, `per-file-ignores` in `pipeline/pyproject.toml`) only shrink: when a change touches a listed file, simplify it and remove it from the list. Never add one.
+
 ### TypeScript (`web/`)
 
 - `strict` and `noUncheckedIndexedAccess` are on. No `any`, and avoid `as`.
