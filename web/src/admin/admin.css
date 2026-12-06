@@ -83,13 +83,6 @@ body {
   background: #f6eee2;
 }
 
-/* The Inbox: its tabs and the open tab's list, above the search. */
-.admin-inbox {
-  margin-top: 10px;
-  padding-top: 2px;
-  border-top: 1px solid var(--line);
-}
-
 .admin-head p.admin-status {
   margin: 6px 0 0;
   font-size: 12px;
@@ -469,41 +462,6 @@ body {
   color: var(--muted);
   font-size: 16px;
   cursor: pointer;
-}
-
-.admin-queue {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  max-height: 40vh;
-  margin: 10px 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-  font-size: 13px;
-}
-
-.admin-queue li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--line);
-}
-
-.admin-queue-venue {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.admin-queue .admin-actions {
-  margin-top: 4px;
 }
 
 .admin-title button[aria-pressed='true'] {

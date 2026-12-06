@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 import { madridDate } from './logic.ts'
 import {
   acceptedSun,
-  binDistance,
   capTenths,
   floorTenths,
   horizonBin,
@@ -136,12 +135,9 @@ describe('the season', () => {
 })
 
 describe('bins and caps', () => {
-  it('bins azimuths as the app does, and measures across north', () => {
+  it('bins azimuths as the app does', () => {
     expect(horizonBin(359.6)).toBe(0)
     expect(horizonBin(184.49)).toBe(184)
-    expect(binDistance(359, 0)).toBe(1)
-    expect(binDistance(3, 355)).toBe(8)
-    expect(binDistance(180, 180)).toBe(0)
   })
 
   it('takes the 2° margin off and floors to tenths, never below 0', () => {

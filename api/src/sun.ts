@@ -97,12 +97,6 @@ export function horizonBin(azimuth: number): number {
   return ((Math.round(azimuth) % 360) + 360) % 360
 }
 
-/** Degrees between two bins, the short way round (359 and 0 are 1 apart). */
-export function binDistance(a: number, b: number): number {
-  const d = (((a - b) % 360) + 360) % 360
-  return Math.min(d, 360 - d)
-}
-
 /** The cap for a sighting at `altitude` degrees, in tenths of a degree: margin off, floored. */
 export function capTenths(altitude: number): number {
   // The epsilon keeps 27.1 - 2 from flooring to 250 through binary rounding.

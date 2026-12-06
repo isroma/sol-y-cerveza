@@ -64,14 +64,6 @@ export function byReporters(reports: readonly VenueReport[]): VenueReport[] {
   return [...reports].sort((a, b) => b.reporters - a.reporters)
 }
 
-/** A report on an existing venue (anything but `add`) whose venue is gone from the data. */
-export function isStale(
-  report: VenueReport,
-  venue: ReportedVenue | undefined,
-): boolean {
-  return report.kind !== 'add' && venue === undefined
-}
-
 const people = (n: number) => `${n} ${n === 1 ? 'person' : 'people'}`
 
 /**

@@ -37,7 +37,6 @@ export const candidateSchema = z
   })
 
 export type Candidate = z.infer<typeof candidateSchema>
-export type CandidateStatus = (typeof CANDIDATE_STATUSES)[number]
 
 /** A menu published as a PDF or an image (`.cache/menu_leads.csv`). */
 export const leadSchema = z.object({
