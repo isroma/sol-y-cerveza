@@ -54,6 +54,15 @@ The app's day and night themes follow the sun, not the device's dark mode, so `w
 
 To check both paths locally there are two emulators: an Android 36 image (WebView 133, padded) and an Android 37 image (WebView 145, edge to edge).
 
+## Location
+
+The map's locate button follows the device through `web/src/native/location.ts`: `navigator.geolocation` on the website, and the native `@capacitor/geolocation` plugin in the apps, loaded only there. Through the WebView, iOS would ask twice, once for the app and once more for "localhost". The plugin asks once, with the system prompt.
+
+- iOS: `NSLocationWhenInUseUsageDescription` in `ios/App/App/Info.plist` ("Para centrar el mapa en ti y ver las terrazas cercanas. Tu ubicación no sale del móvil."). Location is only asked for while the app is in use, never in the background.
+- Android: `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` in `AndroidManifest.xml`, with GPS hardware optional. Android asks on the first tap and lets the visitor choose approximate or precise.
+
+To test it, set a position in Badajoz: `xcrun simctl location <device> set 38.8790,-6.9706` on iOS, or `adb emu geo fix -6.9706 38.8790` on Android.
+
 ## What CI builds
 
 `.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc` or the workflow, on the same paths on `main`, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. Both jobs build the web app and run `npx cap sync` for their platform, then:
@@ -63,8 +72,7 @@ To check both paths locally there are two emulators: an Android 36 image (WebVie
 
 ## Out of scope for now
 
-- Geolocation to centre the map on the user (`@capacitor/geolocation`, plus the iOS and Android location permission strings). Follow-up to #7.
 - Store distribution, which will need:
   - an Apple Developer Program membership, a distribution certificate and provisioning profile, and an App Store Connect record for the bundle ID;
   - a Google Play Console account and an upload keystore (Play App Signing), with the release build signed in CI from GitHub secrets;
-  - store listings, a privacy policy and the permission justifications (location, once geolocation lands).
+  - store listings, a privacy policy and the location permission justification (the iOS string is in `Info.plist`).

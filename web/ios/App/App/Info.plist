@@ -66,5 +66,7 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Para centrar el mapa en ti y ver las terrazas cercanas. Tu ubicación no sale del móvil.</string>
 </dict>
 </plist>
