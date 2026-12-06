@@ -5,7 +5,7 @@
 - Amended (2026-11-25):
   - The app shows **today only**, at any time of day, not any date: an owner decision of 2026-11-23 (CLAUDE.md, "Product decisions"). The horizon still answers every date; the client just never asks for another one.
   - "No backend in v1" (decision 3) is superseded in part by [ADR-0005](0005-price-suggestions.md): `api/` (a Cloudflare Worker with D1) serves prices and takes visitor suggestions and reports. The sun answer stays static: `terraces.json` is still built offline and reviewed through PRs.
-  - Mobile through Capacitor (decision 5) is paused: `web/ios` and `web/android` exist, but nobody works on them unless the owner asks, and the Mobile workflow only runs manually.
+  - Mobile through Capacitor (decision 5) was paused from 2026-11-23 and resumed by the owner on 2026-12-07 ([mobile](../mobile.md)).
 
 ## Context
 

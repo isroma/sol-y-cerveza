@@ -14,7 +14,7 @@
 #   .nvmrc                        web e2e api   setup-node's node-version-file
 #   .editorconfig                 web api       read by prettier
 #   .gitignore                    web api pipeline   honoured by prettier, oxlint, ruff
-#   web/ios/**, web/android/**    none     Capacitor projects (mobile.yml, manual)
+#   web/ios/**, web/android/**    none     Capacitor projects (mobile.yml)
 #   web/public/data/terraces.json web e2e pipeline   pipeline/tests/test_build.py
 #                                          checks it is the build's own output
 #   web/src/data/**               web e2e api   api/src imports prices.ts,

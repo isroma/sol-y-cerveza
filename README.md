@@ -58,7 +58,7 @@ Local API, admin, owner mode and browser tests: [development guide](docs/develop
 | `api/`      | Prices, suggestions and reports: Cloudflare Worker + D1       |
 | `docs/`     | Guides, design standards, architecture decisions, research    |
 
-**Status:** the sun/shade map, prices, suggestions, offline use and the admin are built; the iOS and Android shells are paused. What's next: [roadmap](docs/roadmap.md).
+**Status:** the sun/shade map, prices, suggestions, offline use and the admin are built; the iOS and Android apps are back in development, with no store release yet. What's next: [roadmap](docs/roadmap.md).
 
 ## Documentation
 
