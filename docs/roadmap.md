@@ -52,7 +52,7 @@ The open issues are the list: [issues](https://github.com/isroma/sol-y-cerveza/i
 
 ## Decided and parked
 
-The settled decisions (today only, no weather) and the parked ones (accessibility pass, more cities, native mobile apps) are in [CLAUDE.md](../CLAUDE.md), "Product decisions". Don't propose or start them unless the owner asks.
+The settled decisions (today only, no weather) and the parked ones (accessibility pass, more cities) are in [CLAUDE.md](../CLAUDE.md), "Product decisions". Don't propose or start them unless the owner asks.
 
 ## How to iterate
 

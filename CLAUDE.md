@@ -1,6 +1,6 @@
 # Sol y Cerveza: agent guide
 
-Web app (with iOS and Android shells, paused) that shows which bar and restaurant terraces in Badajoz get sun or shade today, at a chosen time. Second iteration: beer prices per venue, a caña and tercios by brand, either confirmed (owner or curated) or a visitor consensus shown with "~". All changes arrive as agent-authored PRs, gated by CI and auto-merged when green.
+Web app (with iOS and Android apps that wrap it) that shows which bar and restaurant terraces in Badajoz get sun or shade today, at a chosen time. Second iteration: beer prices per venue, a caña and tercios by brand, either confirmed (owner or curated) or a visitor consensus shown with "~". All changes arrive as agent-authored PRs, gated by CI and auto-merged when green.
 
 ## Architecture (see `docs/adr/0001-architecture.md`)
 
@@ -14,7 +14,7 @@ One short bullet per part; the linked docs hold the detail.
 - Trust tiers (dev only): `cd pipeline && uv run python -m solycerveza.trust [--evaluate]` writes `pipeline/.cache/venue_trust.json`, which the admin reads to show weak Overture venues first. [docs/admin.md](docs/admin.md#trust-tiers).
 - `api/` (Cloudflare Worker + D1): the only server part. Visitors suggest prices, report venues and say "the sun is on this terrace now" (Turnstile, hashed voters, caps); the app also sends anonymous daily usage counters (`POST /v1/events`, allowlist in `web/src/data/telemetryEvents.ts`, sent by `web/src/telemetry.ts`; the owner reads them with `GET /v1/admin/stats`, [ADR-0013](docs/adr/0013-anonymous-usage-counters.md)); prices 5 networks agree on are served to the app, and so are horizon corrections 3 networks agree on (`GET /v1/sun`, [ADR-0012](docs/adr/0012-sun-reports.md)); owner mode (log in at `/admin` with the owner's username and password, `POST /v1/login`, then `/v1/owner/*`; shown as "Admin") gives the owner the visitor's forms with no bot check, saving changes instead of suggestions: prices show at once, and moves, closures and new venues are applied by the admin as it opens, then shipped with Publish. [api/README.md](api/README.md), [ADR-0005](docs/adr/0005-price-suggestions.md), [ADR-0009](docs/adr/0009-terrace-reports.md), [ADR-0010](docs/adr/0010-one-change-request.md).
 - `web/` (Vite, React, TypeScript, MapLibre GL JS): a static client. It computes the sun position for today at the chosen time and compares it with each terrace's horizon (from 1 Dec to 15 Mar the leaf-off `horizon_winter` when the data has one, [ADR-0007](docs/adr/0007-seasonal-trees.md)), capped where 3 visitors saw sun (`GET /v1/sun`, `web/src/sun/corrections.ts`, "~" until the owner confirms; reported from the card's back with `sun: true`). It shows prices on the venue card (`web/src/prices/`, "~" for visitor consensus) and, when built with `VITE_PRICES_API` and `VITE_TURNSTILE_SITE_KEY`, the card's back "Sugerir un cambio" (price, move, closed, terrace yes/no and/or the tables' pin in one `POST /v1/changes` behind one Turnstile check, `web/src/reports/SuggestChange.tsx`) and "¿Falta un bar? Añádelo" (an `add` report, `web/src/reports/ReportPicker.tsx`). Its only calls to our own server are to `api/`; it also loads OpenFreeMap basemap tiles and Cloudflare Turnstile. The built site registers a service worker: [docs/operations.md](docs/operations.md#offline-and-the-service-worker).
-- Mobile: Capacitor wraps `web/` (`web/ios`, `web/android`). **Paused**: don't work on mobile unless asked; the Mobile workflow only runs manually. [docs/mobile.md](docs/mobile.md).
+- Mobile: Capacitor wraps the same `web/` build (`web/ios`, `web/android`), resumed by the owner on 2026-12-07. The Mobile workflow builds both on PRs that touch `web/` and on `main`; it is not a required check. No store release yet. [docs/mobile.md](docs/mobile.md).
 - Hosting: GitHub Pages; CI deploys `main` after `ci-ok` passes, and the Worker the same way, skipped only when the live `GET /v1/version` already reports the build and verified after each upload (`DEPLOY_API` is set, and the Cloudflare token is in the `cloudflare` environment and on the owner's Claude cloud environment: don't ask the owner for either again). [docs/operations.md](docs/operations.md).
 
 ### Invariants
@@ -28,7 +28,6 @@ Don't break these:
 - Publish may change only `pipeline/data/venue_review.csv`, `pipeline/data/venue_prices.csv`, `pipeline/data/sun_corrections.csv` and `web/public/data/terraces.json` (`PUBLISHED` in `web/plugins/admin/publish.ts`); the `Publish review` workflow refuses a `data/venue-review-*` branch that changes anything else. It uses git only (the owner's network can't reach api.github.com); `Publish review PR` (`publish-review-pr.yml`, `workflow_run`, so always main's copy) opens the PR with the `PUBLISH_TOKEN` secret, because PRs opened with `GITHUB_TOKEN` trigger no CI or deploy. `PUBLISH_TOKEN` is a repository secret, not a secret of the `publish` environment: the owner (2026-11-26) accepts that and is leaving it there, so don't ask them to move it. That makes the rule matter more: never use `PUBLISH_TOKEN` in a workflow a branch push can run.
 - Telemetry stays aggregate counters (`POST /v1/events`, [ADR-0013](docs/adr/0013-anonymous-usage-counters.md)): only allowlisted names with fixed values (or a published venue id), counted per Madrid day. Never add identifiers (visitor, session or device ids, cookies, browser storage), IP addresses (not even hashed), user agents, referrers, free text or coordinates, and keep honouring GPC and DNT.
 - README.md's Privacy section (linked as "Privacidad" from the legend's info panel) must stay true: when what the app stores on the device or sends, what the API keeps, or the providers it loads change, update it in the same PR. The owner (2026-11-26) wants no privacy text, banner or panel in the app itself: don't add one. Keep the Worker's per-request invocation logs off (`api/wrangler.toml`; error entries remain).
-- Mobile is paused (above).
 
 ## Product decisions (owner, 2026-11-23)
 
@@ -41,7 +40,6 @@ Parked: not now. They may come back later, but don't propose or start them unles
 
 - **Accessibility pass** (keyboard path through the map, focus management, contrast at night).
 - **More cities.** Badajoz only.
-- **Native mobile apps** (see Mobile above).
 
 ## Workflow (every change)
 
@@ -54,7 +52,7 @@ Parked: not now. They may come back later, but don't propose or start them unles
 5. Run the quality gates below before pushing.
 6. `main` is protected:
    - A PR is required, and `ci-ok` and `pr-title` must pass.
-   - CodeQL code scanning must pass too: a new alert of high severity or above blocks the merge. Fix the code it points at; don't dismiss the alert. It scans the workflows, JavaScript/TypeScript and Python (Swift and Java/Kotlin are off while mobile is paused).
+   - CodeQL code scanning must pass too: a new alert of high severity or above blocks the merge. Fix the code it points at; don't dismiss the alert. It scans the workflows, JavaScript/TypeScript and Python (Swift and Java/Kotlin are not scanned yet).
    - All conversations must be resolved. The branch does not need to be up to date; CI on `main` catches combined breakage.
    - Squash merge only.
    - Never push to `main`, never force-push a shared branch, never use `--no-verify`.
