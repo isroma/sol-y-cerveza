@@ -201,7 +201,7 @@ export function PinCard({ status, minutes }: Props) {
                 <CategoryIcon category={status.category} size={30} />
                 <div>
                   <strong>{box.title}</strong>
-                  {box.detail && <span>{box.detail}</span>}
+                  <span>{box.detail}</span>
                   {status.byVisitors && (
                     <span className="pin-card-sun-note">{VISITORS_NOTE}</span>
                   )}
