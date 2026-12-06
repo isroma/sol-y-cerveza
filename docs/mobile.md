@@ -37,6 +37,14 @@ To run the app:
 
 Live reload against the Vite dev server is possible (`server.url` in the Capacitor config), but it is not set up yet.
 
+## Status bar and safe areas
+
+The page is drawn edge to edge (`viewport-fit=cover` in `web/index.html`), and the phone layout pads the header and the time bar with `env(safe-area-inset-*)`. On the website this only matters on iPhones; in the apps it keeps the header clear of the status bar and the time bar clear of the home indicator.
+
+The app's day and night themes follow the sun, not the device's dark mode, so `web/src/native/systemBars.ts` sets the status and navigation bar icons from the theme (Capacitor's core `SystemBars`): dark icons over the white day header, light ones at night. Android WebViews before Chromium 140 can't draw under the bars, so Capacitor pads them, and the bars show the native window background, which follows the device. The page sees a top inset of 0 there, and the icons follow the device too (`SystemBarsStyle.Default`). Current Android System WebView and every iOS version take the edge-to-edge path.
+
+To check both paths locally there are two emulators: an Android 36 image (WebView 133, padded) and an Android 37 image (WebView 145, edge to edge).
+
 ## What CI builds
 
 `.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc` or the workflow, on the same paths on `main`, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. Both jobs build the web app and run `npx cap sync` for their platform, then:
