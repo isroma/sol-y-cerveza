@@ -9,7 +9,7 @@
 [![CI](https://github.com/isroma/sol-y-cerveza/actions/workflows/ci.yml/badge.svg)](https://github.com/isroma/sol-y-cerveza/actions/workflows/ci.yml)
 [![Live](https://img.shields.io/badge/live-isroma.github.io%2Fsol--y--cerveza-f59e0b)](https://isroma.github.io/sol-y-cerveza/)
 [![Code: MIT](https://img.shields.io/badge/code-MIT-1f2328)](LICENSE)
-[![Data: ODbL](https://img.shields.io/badge/data-ODbL-b45309)](#license)
+[![Data: ODbL](https://img.shields.io/badge/data-ODbL-b45309)](#credits-and-license)
 
 [**Open the app**](https://isroma.github.io/sol-y-cerveza/) · [Watch the 23 s demo](https://github.com/isroma/sol-y-cerveza/releases/tag/demo-2026-11) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
 
@@ -93,7 +93,9 @@ Keep this section true: when what the app stores, sends or what the API keeps ch
 
 ## Contributing
 
-Spotted a wrong or missing terrace? You don't need GitHub: open it in [the app](https://isroma.github.io/sol-y-cerveza/) and use **Sugerir un cambio**. For code, see [CONTRIBUTING.md](CONTRIBUTING.md); every change goes through a PR with green CI.
+Spotted a wrong or missing terrace? You don't need GitHub: open it in [the app](https://isroma.github.io/sol-y-cerveza/) and use **Sugerir un cambio**.
+
+For bugs, ideas and code, [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the workflow and the checks; issues labelled [`good first issue`](https://github.com/isroma/sol-y-cerveza/labels/good%20first%20issue) are a good start. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md), and security problems go privately through [SECURITY.md](SECURITY.md).
 
 ## Credits and license
 
