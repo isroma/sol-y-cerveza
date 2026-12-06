@@ -15,7 +15,7 @@
 
 <img src="docs/images/map.jpg" width="240" alt="3D map with buildings, trees and their shadows">&nbsp;
 <img src="docs/images/card.jpg" width="240" alt="A terrace card: sun left today, the day strip, caña and tercio prices">&nbsp;
-<img src="docs/images/overview.jpg" width="240" alt="The area overview, sunny terraces and best prices on the badges">
+<img src="docs/images/overview.jpg" width="240" alt="The zoomed-out overview: sunny terraces, with the standout spot highlighted">
 
 </div>
 
