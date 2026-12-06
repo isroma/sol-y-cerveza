@@ -6,9 +6,18 @@ body:
     id: what
     attributes:
       label: What happened
-      description: 'For wrong sun/shade results: the venue, the day and time you were there, and what you saw (sun or shade on the tables).'
+      description: "For wrong sun/shade results: the venue, the day and time you were there, and what you saw (sun or shade on the tables)."
     validations:
       required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "What you tapped or clicked, in order. The page's address helps: it keeps the venue and the time."
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. See …
   - type: textarea
     id: expected
     attributes:
@@ -20,3 +29,8 @@ body:
     attributes:
       label: Where
       description: Browser and device (for example Safari on iPhone 15, Chrome on a Windows laptop).
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots
+      description: Optional. Drag images in here; they help most for anything on the map or a card.
