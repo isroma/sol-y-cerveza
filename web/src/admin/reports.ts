@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { distanceMetres } from '../data/geo.ts'
 import type { LatLon } from '../data/terraces.ts'
+import { fetched, postDecision } from './adminFetch.ts'
 import { ADMIN_ENDPOINTS } from './endpoints.ts'
 import { KINDS, type nextReview } from './review.ts'
 
@@ -145,36 +146,16 @@ export async function fetchReports(): Promise<{
   reports: VenueReport[] | null
   error: string | null
 }> {
-  try {
-    const response = await fetch(ADMIN_ENDPOINTS.reports)
-    const body: unknown = await response.json()
-    if (!response.ok) {
-      const parsed = z.object({ error: z.string() }).safeParse(body)
-      return {
-        reports: null,
-        error: parsed.success ? parsed.data.error : `HTTP ${response.status}`,
-      }
-    }
-    const parsed = reportsResponseSchema.parse(body)
-    return { reports: byReporters(parsed.reports), error: null }
-  } catch (e) {
-    return { reports: null, error: String(e) }
-  }
+  const { data, error } = await fetched(ADMIN_ENDPOINTS.reports, (body) =>
+    byReporters(reportsResponseSchema.parse(body).reports),
+  )
+  return { reports: data, error }
 }
 
 /** Marks reports accepted or rejected in the API; null, or why it failed. */
-export async function resolveReports(
+export function resolveReports(
   ids: readonly number[],
   status: 'accepted' | 'rejected',
 ): Promise<string | null> {
-  try {
-    const response = await fetch(ADMIN_ENDPOINTS.reports, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ids, status }),
-    })
-    return response.ok ? null : `HTTP ${response.status}`
-  } catch (e) {
-    return String(e)
-  }
+  return postDecision(ADMIN_ENDPOINTS.reports, { ids, status })
 }

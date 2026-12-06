@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { LatLon } from '../data/terraces.ts'
+import { postDecision } from './adminFetch.ts'
 import { ADMIN_ENDPOINTS } from './endpoints.ts'
 import {
   fetchInbox,
@@ -7,7 +8,6 @@ import {
   itemPoint,
   itemVenueId,
   nextItem,
-  postDecision,
   type InboxItem,
   type InboxKind,
   type SuggestionGroup,
