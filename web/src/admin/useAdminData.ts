@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { loadTerraces, type LatLon, type Terrace } from '../data/terraces.ts'
+import { getJson, sendJson } from './adminFetch.ts'
 import { ADMIN_ENDPOINTS } from './endpoints.ts'
 import { priceKey, venuePriceSchema, type VenuePrice } from './pricesCsv.ts'
 import {
@@ -70,33 +71,25 @@ export function withAddedVenues(
 }
 
 async function fetchPrices(): Promise<Map<string, VenuePrice>> {
-  const response = await fetch(ADMIN_ENDPOINTS.prices)
-  if (!response.ok)
-    throw new Error(`GET ${ADMIN_ENDPOINTS.prices}: HTTP ${response.status}`)
-  const rows = venuePriceSchema.array().parse(await response.json())
+  const body = await getJson(ADMIN_ENDPOINTS.prices)
+  const rows = venuePriceSchema.array().parse(body)
   return new Map(rows.map((p) => [priceKey(p), p]))
 }
 
 /** The machine proposals; none when the file or the endpoint is missing. */
 async function fetchProposals(): Promise<ProposalsResponse> {
-  const response = await fetch(ADMIN_ENDPOINTS.proposals)
-  if (!response.ok)
-    throw new Error(`GET ${ADMIN_ENDPOINTS.proposals}: HTTP ${response.status}`)
-  return proposalsResponseSchema.parse(await response.json())
+  const body = await getJson(ADMIN_ENDPOINTS.proposals)
+  return proposalsResponseSchema.parse(body)
 }
 
 async function fetchTrust(): Promise<TrustResponse> {
-  const response = await fetch(ADMIN_ENDPOINTS.trust)
-  if (!response.ok)
-    throw new Error(`GET ${ADMIN_ENDPOINTS.trust}: HTTP ${response.status}`)
-  return trustResponseSchema.parse(await response.json())
+  const body = await getJson(ADMIN_ENDPOINTS.trust)
+  return trustResponseSchema.parse(body)
 }
 
 async function fetchReviews(): Promise<Map<string, Review>> {
-  const response = await fetch(ADMIN_ENDPOINTS.review)
-  if (!response.ok)
-    throw new Error(`GET ${ADMIN_ENDPOINTS.review}: HTTP ${response.status}`)
-  const rows = reviewSchema.array().parse(await response.json())
+  const body = await getJson(ADMIN_ENDPOINTS.review)
+  const rows = reviewSchema.array().parse(body)
   return new Map(rows.map((r) => [r.venueId, r]))
 }
 
@@ -162,20 +155,12 @@ export function useAdminData(selectedId: string | null) {
       })
       try {
         for (const { venueId, next } of changes) {
-          const response = next
-            ? await fetch(ADMIN_ENDPOINTS.review, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(next),
-              })
-            : await fetch(
-                `${ADMIN_ENDPOINTS.review}?venue_id=${encodeURIComponent(venueId)}`,
-                {
-                  method: 'DELETE',
-                  headers: { 'Content-Type': 'application/json' },
-                },
-              )
-          if (!response.ok) throw new Error(await response.text())
+          if (next) await sendJson(ADMIN_ENDPOINTS.review, 'PUT', next)
+          else
+            await sendJson(
+              `${ADMIN_ENDPOINTS.review}?venue_id=${encodeURIComponent(venueId)}`,
+              'DELETE',
+            )
         }
         setMessage('Saved')
         return true
@@ -204,20 +189,12 @@ export function useAdminData(selectedId: string | null) {
         return copy
       })
       try {
-        const response = next
-          ? await fetch(ADMIN_ENDPOINTS.prices, {
-              method: 'PUT',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(next),
-            })
-          : await fetch(
-              `${ADMIN_ENDPOINTS.prices}?key=${encodeURIComponent(key)}`,
-              {
-                method: 'DELETE',
-                headers: { 'Content-Type': 'application/json' },
-              },
-            )
-        if (!response.ok) throw new Error(await response.text())
+        if (next) await sendJson(ADMIN_ENDPOINTS.prices, 'PUT', next)
+        else
+          await sendJson(
+            `${ADMIN_ENDPOINTS.prices}?key=${encodeURIComponent(key)}`,
+            'DELETE',
+          )
         setMessage('Saved')
       } catch (error) {
         setMessage(`Not saved: ${String(error)}`)
@@ -251,12 +228,7 @@ export function useAdminData(selectedId: string | null) {
       ignored: [...current.ignored, key],
     }))
     try {
-      const response = await fetch(ADMIN_ENDPOINTS.proposals, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ key }),
-      })
-      if (!response.ok) throw new Error(await response.text())
+      await sendJson(ADMIN_ENDPOINTS.proposals, 'POST', { key })
       setMessage('Proposal ignored')
     } catch (error) {
       setMessage(`Not saved: ${String(error)}`)

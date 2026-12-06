@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { z } from 'zod'
+import { getJson } from './adminFetch.ts'
 import { ADMIN_ENDPOINTS } from './endpoints.ts'
 import {
   acceptedSunResponseSchema,
@@ -7,18 +8,6 @@ import {
   sunCorrectionSchema,
   toSunCorrection,
 } from './sunCorrectionsCsv.ts'
-
-async function getJson(url: string): Promise<unknown> {
-  const response = await fetch(url)
-  const body: unknown = await response.json()
-  if (!response.ok) {
-    const parsed = z.object({ error: z.string() }).safeParse(body)
-    throw new Error(
-      parsed.success ? parsed.data.error : `HTTP ${response.status}`,
-    )
-  }
-  return body
-}
 
 /**
  * Copies the accepted sun reports the API lists into sun_corrections.csv,
