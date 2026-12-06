@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { describe, expect, it, vi } from 'vitest'
 import type { VenueStatus } from '../sun/venueStatus.ts'
 import {
+  namesFromZoom,
   addTerraceNameLayers,
   farShare,
   terraceNamesData,
@@ -130,5 +131,12 @@ describe('farShare', () => {
     expect(farShare(30)).toBe(0)
     expect(farShare(60)).toBeCloseTo(0.35)
     expect(farShare(85)).toBe(0.4)
+  })
+})
+
+describe('namesFromZoom (#560)', () => {
+  it('shows names from 16 on phones and 16.5 on desktop', () => {
+    expect(namesFromZoom(true)).toBe(16)
+    expect(namesFromZoom(false)).toBe(16.5)
   })
 })
