@@ -72,3 +72,5 @@ Why network-first: [ADR-0011](adr/0011-network-first-service-worker.md). The bui
 ## Brand images
 
 The app icons in the web manifest (`web/public/icon-*.png`) and the link preview image (`web/public/og.png`) come from `web/public/favicon.svg`: regenerate them with `cd web && npm run brand-images` (needs Playwright's Chromium, and uv for the lossless oxipng recompression it ends with). See the [design standards](design/README.md).
+
+The README's phone screenshots (`docs/images/map.jpg`, `card.jpg`, `overview.jpg`) come from the app itself: `cd web && npm run readme-images` (`web/scripts/readme-images.mjs`) starts the dev server, opens the app headless at a 390 × 844 phone size with the clock pinned to an October afternoon, and saves them at 600 × 1298. It uses the committed `terraces.json` and its real prices, and the live site's LiDAR buildings and trees; it needs Playwright's Chromium, ffmpeg and network.
