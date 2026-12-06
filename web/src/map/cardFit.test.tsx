@@ -319,11 +319,11 @@ describe('focusVenue', () => {
   const track = dayTrack('2026-06-21')
   const status = (venue: Terrace) => venueStatus(venueDay(venue, track), 600)
 
-  it('flies to the terrace, zoomed in for the full card', () => {
+  it('flies to the bar (its badge), zoomed in for the full card', () => {
     const map = { getZoom: () => 14, easeTo: vi.fn() }
     focusVenue(map, status(plazaAlta))
     expect(map.easeTo).toHaveBeenCalledWith({
-      center: [plazaAlta.terrace.lon, plazaAlta.terrace.lat],
+      center: [plazaAlta.venue.lon, plazaAlta.venue.lat],
       zoom: 16.5,
       pitch: pitchForZoom(16.5),
       offset: [0, -120],

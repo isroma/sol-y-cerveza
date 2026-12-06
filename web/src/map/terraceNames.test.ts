@@ -29,7 +29,7 @@ const status = (
   }) as unknown as VenueStatus
 
 describe('terraceNamesData', () => {
-  it('names terrace badges, sunny ones marked, at the terrace', () => {
+  it('names terrace badges, sunny ones marked, at the bar', () => {
     const data = terraceNamesData(
       [status('a', 'sun'), status('b', 'nosun'), status('c', 'sun', false)],
       null,
@@ -41,7 +41,7 @@ describe('terraceNamesData', () => {
       ['a', true],
       ['b', false],
     ])
-    expect(data.features[0]?.geometry.coordinates).toEqual([-6.9701, 38.8801])
+    expect(data.features[0]?.geometry.coordinates).toEqual([-6.97, 38.88])
   })
 
   it('leaves out the selected badge and names none showing a price', () => {

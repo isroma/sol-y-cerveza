@@ -171,11 +171,9 @@ export function SuggestChange({
   const priceOk = cents !== null && cents >= minCents && cents <= maxCents
   const edited = hasPrice || Object.keys(parts).length > 0
   const ready = edited && (!hasPrice || priceOk) && (owner || token !== null)
-  // How far from its badge the visitor placed it.
-  const moved = move
-    ? Math.round(distanceMetres(venue.terrace ?? venue.venue, move))
-    : null
-  // How far the tables are from the terrace's badge, or from the venue.
+  // How far from the bar (its badge) the visitor placed it.
+  const moved = move ? Math.round(distanceMetres(venue.venue, move)) : null
+  // How far the tables are from the terrace pin, or from the bar.
   const pinned = draft.pin
     ? Math.round(distanceMetres(venue.terrace ?? venue.venue, draft.pin))
     : null

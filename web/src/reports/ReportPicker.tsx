@@ -80,12 +80,18 @@ export function ReportPicker({ picking, center, onPlace, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [])
 
-  // A move or the tables: from where the badge is; the API measures both
+  // A move from the bar (where its badge is), the tables from the terrace;
+  // the API measures both
   // from the venue's position, the tables within a shorter reach.
   const venue = picking.kind === 'add' ? null : picking.venue
   const tables = picking.kind === 'pin'
   const limit = tables ? MAX_PIN_M : MAX_MOVE_M
-  const start = venue ? (venue.terrace ?? venue.venue) : null
+  // The bar from the bar, the tables from the terrace (#561).
+  const start = venue
+    ? tables
+      ? (venue.terrace ?? venue.venue)
+      : venue.venue
+    : null
   // Tables for a terrace the data doesn't have yet can be right at the
   // bar's door: Listo works in place. A move, or moving known tables,
   // waits until the pin has really moved.
