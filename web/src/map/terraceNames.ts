@@ -181,7 +181,7 @@ export function terraceNamesData(
   const features = statuses
     .filter((s) => s.hasTerrace && s.venue.id !== selectedId)
     .map((s) => {
-      const at = s.venue.terrace ?? s.venue.venue
+      const at = s.venue.venue
       const props: NameProps = {
         id: s.venue.id,
         name: s.venue.name,

@@ -241,7 +241,7 @@ export function focusVenue(
   map: Pick<MapLibreMap, 'getZoom' | 'easeTo'>,
   status: VenueStatus,
 ) {
-  const position = status.venue.terrace ?? status.venue.venue
+  const position = status.venue.venue
   const zoom = Math.max(map.getZoom(), 16.5)
   map.easeTo({
     center: [position.lon, position.lat],

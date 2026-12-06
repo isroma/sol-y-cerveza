@@ -239,7 +239,10 @@ export function App() {
       setPicking({
         kind: target,
         venue,
-        from: placed ?? venue.terrace ?? venue.venue,
+        // The bar moves from the bar, the tables from the terrace (#561).
+        from:
+          placed ??
+          (target === 'pin' ? (venue.terrace ?? venue.venue) : venue.venue),
       })
     },
     [draft],

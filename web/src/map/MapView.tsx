@@ -400,7 +400,7 @@ export function MapView({
           [...canaPrices].flatMap(([id, price]) => {
             const status = wanted.get(id)
             if (!status || id === selectedId) return []
-            const at = status.venue.terrace ?? status.venue.venue
+            const at = status.venue.venue
             const { x, y } = map.project([at.lon, at.lat])
             return [
               {
@@ -449,7 +449,8 @@ export function MapView({
             ),
         )
         el.dataset['venueId'] = id
-        const position = status.venue.terrace ?? status.venue.venue
+        // The badge sits at the bar; its sun is the terrace pin's (#561).
+        const position = status.venue.venue
         const marker = new Marker({ element: el, anchor: 'bottom' })
           .setLngLat([position.lon, position.lat])
           .addTo(map)
@@ -522,7 +523,7 @@ export function MapView({
       cardMarkerRef.current = null
       return
     }
-    const position = cardStatus.venue.terrace ?? cardStatus.venue.venue
+    const position = cardStatus.venue.venue
     // The tab's badge centre is 37 px below the card's top; a terrace badge
     // centre is 27 px above its point, a dot is centred on it.
     const offset: [number, number] = [0, cardStatus.hasTerrace ? -64 : -37]
