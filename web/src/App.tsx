@@ -23,6 +23,7 @@ import {
 import { ReportPicker } from './reports/ReportPicker.tsx'
 import * as telemetry from './telemetry.ts'
 import { mixHex, nightDepth } from './map/night.ts'
+import { setSystemBarsForTheme } from './native/systemBars.ts'
 import { dayTrack, stepIndex, sunTimes } from './sun/dayTrack.ts'
 import { isLeafOff } from './sun/leafOff.ts'
 import { correctionsByVenue, useSunCorrections } from './sun/corrections.ts'
@@ -199,6 +200,11 @@ export function App() {
       String(depth ?? 1),
     )
   }, [depth])
+
+  // In the apps, the status bar icons follow the theme instead.
+  useEffect(() => {
+    setSystemBarsForTheme(night).catch(() => {})
+  }, [night])
 
   const times = useMemo(() => sunTimes(track), [track])
 
