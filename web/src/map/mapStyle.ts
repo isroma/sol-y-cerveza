@@ -182,6 +182,9 @@ export function sunLight(sun: SunPosition): LightSpecification {
     // [radial, azimuth from north clockwise, polar angle from straight up]
     position: [1.15, sun.azimuth, LIGHT_POLAR],
     color: lowSun ? '#FFE7C4' : '#FFF6EA',
-    intensity: 0.2,
+    // Walls facing away from the sun drop to about 60 % of their colour, close
+    // to the cast shadows on the ground, so the shaded side of each building
+    // reads as shade (#567). Higher greys the whole city.
+    intensity: 0.4,
   }
 }
