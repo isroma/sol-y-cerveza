@@ -20,7 +20,6 @@ const sightingSchema = z.object({
   altitude: z.number(),
   at: z.string(),
 })
-export type SunSighting = z.infer<typeof sightingSchema>
 
 export const sunReportSchema = z.object({
   ids: z.array(z.number().int()).min(1),

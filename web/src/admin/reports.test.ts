@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest'
 import {
   byReporters,
   describeReport,
-  isStale,
   reportChange,
   reportsResponseSchema,
 } from './reports.ts'
@@ -95,10 +94,7 @@ describe('describeReport', () => {
   })
 
   it('marks reports on venues gone from the data as stale', () => {
-    if (!move || !closed || !add) throw new Error('fixture')
-    expect(isStale(closed, undefined)).toBe(true)
-    expect(isStale(move, pepe)).toBe(false)
-    expect(isStale(add, undefined)).toBe(false)
+    if (!closed) throw new Error('fixture')
     expect(describeReport(closed, undefined)).toContain('stale')
   })
 })
@@ -141,7 +137,6 @@ describe('terrace reports (#210)', () => {
     expect(describeReport(pin, pepe)).toBe(
       'Terrace here · Bar Pepe · 11 m from the venue',
     )
-    expect(isStale(pin, undefined)).toBe(true)
     expect(describeReport(yes, undefined)).toContain('stale')
   })
 

@@ -8,7 +8,14 @@ import {
 } from 'maplibre-gl'
 import './maplibre.css'
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import { createPortal } from 'react-dom'
 import { BASEMAP_STYLE_URL } from '../config.ts'
 import { markMapDrawn } from '../registerServiceWorker.ts'
@@ -154,13 +161,25 @@ export function MapView({
 
   const selectedIdRef = useRef(selectedId)
   const statusesRef = useRef(statuses)
+  const foldedRef = useRef(folded)
 
   useEffect(() => {
     onSelectRef.current = onSelect
     onCenterChangeRef.current = onCenterChange
     selectedIdRef.current = selectedId
     statusesRef.current = statuses
-  }, [onSelect, onCenterChange, selectedId, statuses])
+    foldedRef.current = folded
+  }, [onSelect, onCenterChange, selectedId, statuses, folded])
+
+  // A tap on a venue on the map (badge, dot or name). With another venue's
+  // card open it only closes that card, so tapping away never opens a venue
+  // by chance (#562); the next tap opens it. Reads refs only: stable.
+  const tapVenue = useCallback((id: string) => {
+    const open = selectedIdRef.current
+    if (open !== null && open !== id && !foldedRef.current)
+      onSelectRef.current(null)
+    else onSelectRef.current(id)
+  }, [])
 
   useEffect(() => {
     const container = containerRef.current
@@ -242,9 +261,10 @@ export function MapView({
             )
           }
           if (!map.getSource(DOTS_SOURCE))
-            addDotLayers(map, (id) => onSelectRef.current(id))
-          if (!map.getSource(NAMES_SOURCE))
-            addTerraceNameLayers(map, (id) => onSelectRef.current(id))
+            addDotLayers(map, (id) =>
+              id === null ? onSelectRef.current(null) : tapVenue(id),
+            )
+          if (!map.getSource(NAMES_SOURCE)) addTerraceNameLayers(map, tapVenue)
           // The buildings and trees the shadows are cast from, at their
           // LiDAR heights (pipeline buildings.py and trees.py). The basemap's
           // buildings stand in until ours load, and for good if they don't
@@ -323,7 +343,7 @@ export function MapView({
       mapRef.current = null
       map?.remove()
     }
-  }, [cardEl])
+  }, [cardEl, tapVenue])
 
   // The report picker: its first centre, then flying to the venue to move.
   const tracking = onCenterChange !== undefined
@@ -400,7 +420,7 @@ export function MapView({
           [...canaPrices].flatMap(([id, price]) => {
             const status = wanted.get(id)
             if (!status || id === selectedId) return []
-            const at = status.venue.terrace ?? status.venue.venue
+            const at = status.venue.venue
             const { x, y } = map.project([at.lon, at.lat])
             return [
               {
@@ -436,7 +456,7 @@ export function MapView({
             const current = statusesRef.current.find((s) => s.venue.id === id)
             if (id === selectedIdRef.current && current)
               focusVenue(map, current)
-            else onSelectRef.current(id)
+            else tapVenue(id)
           },
           // The label hides only when the tab shows the name (pins.css).
           (target, hovered) =>
@@ -449,7 +469,8 @@ export function MapView({
             ),
         )
         el.dataset['venueId'] = id
-        const position = status.venue.terrace ?? status.venue.venue
+        // The badge sits at the bar; its sun is the terrace pin's (#561).
+        const position = status.venue.venue
         const marker = new Marker({ element: el, anchor: 'bottom' })
           .setLngLat([position.lon, position.lat])
           .addTo(map)
@@ -488,6 +509,7 @@ export function MapView({
         })),
     )
   }, [
+    tapVenue,
     ready,
     statuses,
     selectedId,
@@ -522,7 +544,7 @@ export function MapView({
       cardMarkerRef.current = null
       return
     }
-    const position = cardStatus.venue.terrace ?? cardStatus.venue.venue
+    const position = cardStatus.venue.venue
     // The tab's badge centre is 37 px below the card's top; a terrace badge
     // centre is 27 px above its point, a dot is centred on it.
     const offset: [number, number] = [0, cardStatus.hasTerrace ? -64 : -37]

@@ -2,6 +2,7 @@ import type { Map as MapLibreMap } from 'maplibre-gl'
 import { describe, expect, it, vi } from 'vitest'
 import type { VenueStatus } from '../sun/venueStatus.ts'
 import {
+  namesFromZoom,
   addTerraceNameLayers,
   farShare,
   terraceNamesData,
@@ -29,7 +30,7 @@ const status = (
   }) as unknown as VenueStatus
 
 describe('terraceNamesData', () => {
-  it('names terrace badges, sunny ones marked, at the terrace', () => {
+  it('names terrace badges, sunny ones marked, at the bar', () => {
     const data = terraceNamesData(
       [status('a', 'sun'), status('b', 'nosun'), status('c', 'sun', false)],
       null,
@@ -41,7 +42,7 @@ describe('terraceNamesData', () => {
       ['a', true],
       ['b', false],
     ])
-    expect(data.features[0]?.geometry.coordinates).toEqual([-6.9701, 38.8801])
+    expect(data.features[0]?.geometry.coordinates).toEqual([-6.97, 38.88])
   })
 
   it('leaves out the selected badge and names none showing a price', () => {
@@ -130,5 +131,12 @@ describe('farShare', () => {
     expect(farShare(30)).toBe(0)
     expect(farShare(60)).toBeCloseTo(0.35)
     expect(farShare(85)).toBe(0.4)
+  })
+})
+
+describe('namesFromZoom (#560)', () => {
+  it('shows names from 16 on phones and 16.5 on desktop', () => {
+    expect(namesFromZoom(true)).toBe(16)
+    expect(namesFromZoom(false)).toBe(16.5)
   })
 })

@@ -136,6 +136,10 @@ describe('sunLight', () => {
     expect(sunLight({ altitude: 40, azimuth: 250 }).color).toBe('#FFF6EA')
   })
 
+  it('shades walls facing away from the sun by day', () => {
+    expect(sunLight({ altitude: 40, azimuth: 250 }).intensity).toBe(0.4)
+  })
+
   it('is dim and cool at night', () => {
     const night = sunLight({ altitude: -10, azimuth: 0 })
     expect(night.intensity).toBeLessThan(0.4)

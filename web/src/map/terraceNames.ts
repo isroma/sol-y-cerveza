@@ -1,4 +1,5 @@
 import type {
+  ExpressionSpecification,
   FilterSpecification,
   GeoJSONSource,
   Map as MapLibreMap,
@@ -8,7 +9,8 @@ import { DOTS_LAYER, LABELS_LAYER } from './dotLayers.ts'
 
 /**
  * Terrace names next to their badges, in the grey dots' style: from zoom
- * 16.5 (fading in from 16.2), sunny badges' names larger and darker and
+ * 16.5 on desktop and 16 on phones (#560; fading in from 0.3 below), sunny
+ * badges' names larger and darker and
  * placed first, none on the selected badge (its card names it) or on one
  * showing its price. Invisible boxes the size of each badge (and its price
  * tab) keep every name, the dots' too, off the badges. Far away in a tilted
@@ -19,7 +21,23 @@ export const NAMES_SOURCE = 'terrace-names'
 const NAMES_LAYER = 'terrace-names'
 const BADGES_SOURCE = 'terrace-badge-boxes'
 const BADGES_LAYER = 'terrace-badge-boxes'
-const NAMES_FROM_ZOOM = 16.5
+/** Phones get names from 16, where they show a square and its streets (#560). */
+const PHONE_QUERY = '(max-width: 899px)'
+export const namesFromZoom = (phone: boolean) => (phone ? 16 : 16.5)
+
+/** Names fade in over the 0.3 zoom levels below `from`, then follow the hover state. */
+function namesOpacity(from: number): ExpressionSpecification {
+  return [
+    'interpolate',
+    ['linear'],
+    ['zoom'],
+    from - 0.3,
+    0,
+    from,
+    // Hidden while its badge is hovered: the badge's tab shows the name.
+    ['case', ['boolean', ['feature-state', 'hovered'], false], 0, 1],
+  ]
+}
 
 /** A badge and its pointer, and with the price tab to its right, in px. */
 const BOX = { width: 38, height: 48 }
@@ -57,11 +75,16 @@ export function addTerraceNameLayers(
     promoteId: 'id',
   })
   map.addSource(BADGES_SOURCE, { type: 'geojson', data: empty })
+  const media =
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia(PHONE_QUERY)
+      : null
+  const from = namesFromZoom(media?.matches ?? false)
   map.addLayer({
     id: NAMES_LAYER,
     type: 'symbol',
     source: NAMES_SOURCE,
-    minzoom: NAMES_FROM_ZOOM - 0.3,
+    minzoom: from - 0.3,
     layout: {
       'text-field': ['get', 'name'],
       'text-font': ['Noto Sans Regular'],
@@ -82,16 +105,7 @@ export function addTerraceNameLayers(
       'text-color': ['case', ['get', 'sunny'], '#1F2328', '#4B5563'],
       'text-halo-color': '#FFFFFF',
       'text-halo-width': 1.5,
-      'text-opacity': [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        NAMES_FROM_ZOOM - 0.3,
-        0,
-        NAMES_FROM_ZOOM,
-        // Hidden while its badge is hovered: the badge's tab shows the name.
-        ['case', ['boolean', ['feature-state', 'hovered'], false], 0, 1],
-      ],
+      'text-opacity': namesOpacity(from),
     },
   })
   // Above the names (so placed first) and invisible: each badge's box.
@@ -99,7 +113,7 @@ export function addTerraceNameLayers(
     id: BADGES_LAYER,
     type: 'symbol',
     source: BADGES_SOURCE,
-    minzoom: NAMES_FROM_ZOOM - 0.3,
+    minzoom: from - 0.3,
     layout: {
       'icon-image': [
         'case',
@@ -119,6 +133,14 @@ export function addTerraceNameLayers(
       // No padding: a name starts 3 px right of its own badge's box.
       'icon-padding': 0,
     },
+  })
+  // Crossing the phone width (a rotated tablet, a resized window) moves it.
+  media?.addEventListener('change', ({ matches }) => {
+    const zoom = namesFromZoom(matches)
+    for (const layer of [NAMES_LAYER, BADGES_LAYER])
+      if (map.getLayer(layer)) map.setLayerZoomRange(layer, zoom - 0.3, 24)
+    if (map.getLayer(NAMES_LAYER))
+      map.setPaintProperty(NAMES_LAYER, 'text-opacity', namesOpacity(zoom))
   })
   map.on('click', NAMES_LAYER, (event) => {
     const id: unknown = event.features?.[0]?.properties['id']
@@ -159,7 +181,7 @@ export function terraceNamesData(
   const features = statuses
     .filter((s) => s.hasTerrace && s.venue.id !== selectedId)
     .map((s) => {
-      const at = s.venue.terrace ?? s.venue.venue
+      const at = s.venue.venue
       const props: NameProps = {
         id: s.venue.id,
         name: s.venue.name,

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { BRAND_NAMES, BRANDS, formatCents, ITEMS } from '../data/prices.ts'
 import type { LatLon } from '../data/terraces.ts'
+import { fetched, type Fetched } from './adminFetch.ts'
 import { ADMIN_ENDPOINTS } from './endpoints.ts'
 import { JUNK_LABELS, type JunkItem } from './junk.ts'
 import {
@@ -193,30 +194,8 @@ export function nextItem(
   return items[index + 1] ?? items[index - 1] ?? null
 }
 
-type Fetched<T> = { data: T | null; error: string | null }
-
-async function getJson<T>(
-  url: string,
-  parse: (body: unknown) => T,
-): Promise<Fetched<T>> {
-  try {
-    const response = await fetch(url)
-    const body: unknown = await response.json()
-    if (!response.ok) {
-      const parsed = z.object({ error: z.string() }).safeParse(body)
-      return {
-        data: null,
-        error: parsed.success ? parsed.data.error : `HTTP ${response.status}`,
-      }
-    }
-    return { data: parse(body), error: null }
-  } catch (e) {
-    return { data: null, error: String(e) }
-  }
-}
-
 export function fetchSuggestions(): Promise<Fetched<SuggestionGroup[]>> {
-  return getJson(
+  return fetched(
     ADMIN_ENDPOINTS.suggestions,
     (body) =>
       z.object({ suggestions: z.array(suggestionSchema) }).parse(body)
@@ -225,14 +204,14 @@ export function fetchSuggestions(): Promise<Fetched<SuggestionGroup[]>> {
 }
 
 export function fetchSun(): Promise<Fetched<SunReport[]>> {
-  return getJson(
+  return fetched(
     ADMIN_ENDPOINTS.sun,
     (body) => sunResponseSchema.parse(body).reports,
   )
 }
 
 export function fetchCandidates(): Promise<Fetched<CandidatesResponse>> {
-  return getJson(ADMIN_ENDPOINTS.priceCandidates, (body) =>
+  return fetched(ADMIN_ENDPOINTS.priceCandidates, (body) =>
     candidatesResponseSchema.parse(body),
   )
 }
@@ -264,23 +243,6 @@ export async function fetchInbox(): Promise<{
       ...(suggestions.error ? [`Suggestions: ${suggestions.error}`] : []),
       ...(candidates.error ? [`Website prices: ${candidates.error}`] : []),
     ],
-  }
-}
-
-/** POSTs a decision to an admin endpoint; null, or why it failed. */
-export async function postDecision(
-  url: string,
-  body: unknown,
-): Promise<string | null> {
-  try {
-    const response = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    })
-    return response.ok ? null : `HTTP ${response.status}`
-  } catch (e) {
-    return String(e)
   }
 }
 
