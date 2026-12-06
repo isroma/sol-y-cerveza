@@ -31,7 +31,30 @@ dev = [
 line-length = 100
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "UP", "B", "BLE", "SIM", "RUF", "ANN", "TID"]
+select = ["E", "F", "W", "I", "UP", "B", "BLE", "SIM", "RUF", "ANN", "TID", "C901", "PLR0911", "PLR0912", "PLR0913", "PLR0915"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+# Complexity limits (#583): new code follows them. Files that broke them when they
+# came in are listed here; simplify one when you work in it, then take it off.
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLR0913"]
+"src/solycerveza/bridges.py" = ["PLR0913"]
+"src/solycerveza/build.py" = ["C901", "PLR0913"]
+"src/solycerveza/buildings.py" = ["C901"]
+"src/solycerveza/envelope.py" = ["PLR0913"]
+"src/solycerveza/horizon.py" = ["PLR0913"]
+"src/solycerveza/landmarks.py" = ["C901"]
+"src/solycerveza/leafoff.py" = ["PLR0913"]
+"src/solycerveza/osm_export.py" = ["C901", "PLR0912"]
+"src/solycerveza/price_extract.py" = ["PLR0911"]
+"src/solycerveza/probe.py" = ["PLR0913"]
+"src/solycerveza/proposals.py" = ["C901", "PLR0912", "PLR0913"]
+"src/solycerveza/proposals_eval.py" = ["C901", "PLR0912", "PLR0915"]
+"src/solycerveza/season.py" = ["PLR0913"]
+"src/solycerveza/terrace_vision.py" = ["PLR0913"]
+"src/solycerveza/venues.py" = ["PLR0913"]
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"

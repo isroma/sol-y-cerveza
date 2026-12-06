@@ -15,7 +15,24 @@
       {
         "allow": ["warn", "error"]
       }
-    ]
+    ],
+    "complexity": [
+      "error",
+      {
+        "max": 10
+      }
+    ],
+    "max-depth": ["error", 3],
+    "max-lines-per-function": [
+      "error",
+      {
+        "max": 80,
+        "skipBlankLines": true,
+        "skipComments": true
+      }
+    ],
+    "max-params": ["error", 3],
+    "no-nested-ternary": "error"
   },
   "overrides": [
     {
@@ -45,6 +62,79 @@
             ]
           }
         ]
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "e2e/**", "src/test/**"],
+      "rules": {
+        "complexity": "off",
+        "max-depth": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off",
+        "no-nested-ternary": "off"
+      }
+    },
+    {
+      "files": [
+        "e2e/reports.spec.ts",
+        "plugins/admin/adminGuard.ts",
+        "plugins/admin/publish.ts",
+        "plugins/admin/reviewServer.ts",
+        "plugins/maplibreCss.ts",
+        "scripts/sw-test-server.mjs",
+        "src/App.tsx",
+        "src/admin/Admin.tsx",
+        "src/admin/AdminMap.tsx",
+        "src/admin/AdminToolbar.tsx",
+        "src/admin/InboxPanel.tsx",
+        "src/admin/PricesEditor.tsx",
+        "src/admin/SunReportDetails.tsx",
+        "src/admin/VenuePanel.tsx",
+        "src/admin/inbox.ts",
+        "src/admin/junk.ts",
+        "src/admin/priceCandidates.ts",
+        "src/admin/publishStatus.ts",
+        "src/admin/queueScore.ts",
+        "src/admin/reports.ts",
+        "src/admin/review.ts",
+        "src/admin/sunCorrectionsCsv.ts",
+        "src/admin/sunReports.ts",
+        "src/admin/useAdminData.ts",
+        "src/admin/useInbox.ts",
+        "src/admin/useProbe.ts",
+        "src/admin/useReportActions.ts",
+        "src/map/MapControls.tsx",
+        "src/map/MapView.tsx",
+        "src/map/PinCard.tsx",
+        "src/map/SunDay.tsx",
+        "src/map/bridgeMesh.ts",
+        "src/map/cardFit.ts",
+        "src/map/night.ts",
+        "src/map/pins.ts",
+        "src/map/prismGeometry.ts",
+        "src/map/prismShadows.ts",
+        "src/map/terraceNames.ts",
+        "src/prices/AdminButton.tsx",
+        "src/prices/PriceSection.tsx",
+        "src/prices/owner.ts",
+        "src/reports/ReportPicker.tsx",
+        "src/reports/SuggestChange.tsx",
+        "src/reports/draft.ts",
+        "src/sun/corrections.ts",
+        "src/sun/reportable.ts",
+        "src/sun/venueStatus.ts",
+        "src/ui/TimeSlider.tsx",
+        "src/ui/Tour.tsx",
+        "src/ui/VenueList.tsx",
+        "src/ui/tourSteps.ts",
+        "sw/sw.ts"
+      ],
+      "rules": {
+        "complexity": "off",
+        "max-depth": "off",
+        "max-lines-per-function": "off",
+        "max-params": "off",
+        "no-nested-ternary": "off"
       }
     }
   ]
