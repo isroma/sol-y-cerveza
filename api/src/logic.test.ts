@@ -111,4 +111,16 @@ describe('helpers', () => {
     expect(allowedOrigin('https://evil.example', allowed)).toBeNull()
     expect(allowedOrigin(null, allowed)).toBeNull()
   })
+
+  it('allows the iOS and Android app origins when listed', () => {
+    const allowed =
+      'https://isroma.github.io,capacitor://localhost,https://localhost'
+    expect(allowedOrigin('capacitor://localhost', allowed)).toBe(
+      'capacitor://localhost',
+    )
+    expect(allowedOrigin('https://localhost', allowed)).toBe(
+      'https://localhost',
+    )
+    expect(allowedOrigin('http://localhost', allowed)).toBeNull()
+  })
 })
