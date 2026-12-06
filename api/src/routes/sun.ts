@@ -1,4 +1,5 @@
 import type { Env } from '../env.ts'
+import type { Author } from '../guard.ts'
 import { json, jsonBody } from '../http.ts'
 import { parseResolution } from '../reports.ts'
 import type { LatLon } from '../../../web/src/data/geo.ts'
@@ -28,12 +29,17 @@ const SUN_MEMO_SECONDS = 60
  * response that refuses it: the sun is down, the venue has no position, or (for
  * shade, ADR-0014) the sun isn't clearly out over Badajoz right now.
  */
-export async function skySighting(
-  kind: SkyKind,
-  position: LatLon | undefined,
-  now: number,
-  leafOff: LeafOffSeen = {},
-): Promise<Sighting | Response> {
+export async function skySighting({
+  kind,
+  position,
+  now,
+  leafOff = {},
+}: {
+  kind: SkyKind
+  position: LatLon | undefined
+  now: number
+  leafOff?: LeafOffSeen
+}): Promise<Sighting | Response> {
   const seen = sighting(position, new Date(now), leafOff)
   if (!seen.ok) return json({ error: seen.error }, 400)
   if (kind === 'shade') {
@@ -51,13 +57,8 @@ export async function skySighting(
  */
 export function sunWrites(
   env: Env,
-  venueId: string,
-  value: Sighting,
-  voterHash: string,
-  netHash: string,
-  now: number,
-  byOwner = false,
-  kind: SkyKind = 'sun',
+  { venueId, value, kind }: { venueId: string; value: Sighting; kind: SkyKind },
+  { voterHash, netHash, now, byOwner }: Author,
 ) {
   const leafOff = Number(value.leafOff)
   const spread = kind === 'shade' ? SHADE_SPREAD_DEGREES : SUN_SPREAD_DEGREES
@@ -152,8 +153,8 @@ export async function sun(
 
   const { rows, rejections } = await readSun(env, now, false)
   const body = JSON.stringify({
-    corrections: sunCorrections(rows, rejections, now),
-    shade: sunCorrections(rows, rejections, now, 'shade'),
+    corrections: sunCorrections({ rows, rejections }, now),
+    shade: sunCorrections({ rows, rejections }, now, 'shade'),
   })
   sunMemo = { body, until: now + SUN_MEMO_SECONDS * 1000 }
   ctx.waitUntil(caches.default.put(key, sunResponse(body)))

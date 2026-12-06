@@ -1,36 +1,20 @@
 import type { Env } from '../env.ts'
 import { identity, ipSalt } from '../guard.ts'
-import { json, jsonBody } from '../http.ts'
+import { clientIp, json, jsonBody } from '../http.ts'
 import {
   LOGIN_HOURLY_LIMIT,
   LOGIN_NETWORK_LIMIT,
   LOGIN_WINDOW_MINUTES,
   safeEqual,
 } from '../logic.ts'
+import { isRecord } from '../parse.ts'
 
 /**
- * POST /v1/login: the owner's username and password (secrets OWNER_USERNAME
- * and OWNER_PASSWORD) for the owner token, which the app keeps in the
- * browser. Each attempt takes a slot first, in one statement, so parallel
- * guesses can't slip past the limits; a good login gives its network's slots
- * back. Answers 401 the same way for a wrong username or password.
+ * Logs one login attempt from `netHash`, unless the network or everyone is
+ * over the limit (then false). One statement, so parallel guesses can't slip
+ * past; attempts older than a day are pruned.
  */
-export async function login(request: Request, env: Env): Promise<Response> {
-  const salt = ipSalt(env)
-  if (typeof salt !== 'string') return salt
-  if (!env.OWNER_USERNAME || !env.OWNER_PASSWORD || !env.OWNER_TOKEN)
-    return json({ error: 'not configured' }, 503)
-  const read = await jsonBody(request)
-  if (read instanceof Response) return read
-  const body = read.body
-  if (typeof body !== 'object' || body === null)
-    return json({ error: 'invalid body' }, 400)
-  const { username, password } = body as Record<string, unknown>
-  if (typeof username !== 'string' || typeof password !== 'string')
-    return json({ error: 'invalid body' }, 400)
-
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-  const { netHash } = await identity(salt, ip)
+async function takeAttempt(env: Env, netHash: string): Promise<boolean> {
   const now = Date.now()
   const iso = (ms: number) => new Date(ms).toISOString()
   const [taken] = await env.DB.batch([
@@ -51,17 +35,54 @@ export async function login(request: Request, env: Env): Promise<Response> {
       iso(now - 86400_000),
     ),
   ])
-  if (!taken?.meta.changes)
+  return Boolean(taken?.meta.changes)
+}
+
+function parseCredentials(
+  body: unknown,
+): { username: string; password: string } | null {
+  if (!isRecord(body)) return null
+  const { username, password } = body
+  return typeof username === 'string' && typeof password === 'string'
+    ? { username, password }
+    : null
+}
+
+/**
+ * POST /v1/login: the owner's username and password (secrets OWNER_USERNAME
+ * and OWNER_PASSWORD) for the owner token, which the app keeps in the
+ * browser. Each attempt takes a slot first, in one statement, so parallel
+ * guesses can't slip past the limits; a good login gives its network's slots
+ * back. Answers 401 the same way for a wrong username or password.
+ */
+export async function login(request: Request, env: Env): Promise<Response> {
+  const salt = ipSalt(env)
+  if (typeof salt !== 'string') return salt
+  const {
+    OWNER_USERNAME: user,
+    OWNER_PASSWORD: secret,
+    OWNER_TOKEN: token,
+  } = env
+  if (!user || !secret || !token) return json({ error: 'not configured' }, 503)
+  const read = await jsonBody(request)
+  if (read instanceof Response) return read
+  const credentials = parseCredentials(read.body)
+  if (!credentials) return json({ error: 'invalid body' }, 400)
+  const { username, password } = credentials
+
+  const { netHash } = await identity(salt, clientIp(request))
+  const taken = await takeAttempt(env, netHash)
+  if (!taken)
     return json({ error: 'too many attempts' }, 429, {
       'Retry-After': String(LOGIN_WINDOW_MINUTES * 60),
     })
 
   // Both compared every time, so the answer doesn't tell which was wrong.
-  const userOk = safeEqual(username, env.OWNER_USERNAME)
-  const passwordOk = safeEqual(password, env.OWNER_PASSWORD)
+  const userOk = safeEqual(username, user)
+  const passwordOk = safeEqual(password, secret)
   if (!(userOk && passwordOk)) return json({ error: 'wrong login' }, 401)
   await env.DB.prepare('DELETE FROM login_attempts WHERE net_hash = ?')
     .bind(netHash)
     .run()
-  return json({ token: env.OWNER_TOKEN }, 200)
+  return json({ token }, 200)
 }

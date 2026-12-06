@@ -9,6 +9,7 @@ import {
   MAX_EVENTS,
   type EventName,
 } from '../../web/src/data/telemetryEvents.ts'
+import { isRecord } from './parse.ts'
 
 export { MAX_EVENTS }
 
@@ -38,20 +39,21 @@ function isEventName(name: string): name is EventName {
  * strings are dropped here; names and values are checked by `allowed`.
  */
 export function parseEvents(body: unknown): RawEvent[] | null {
-  if (typeof body !== 'object' || body === null || !('events' in body))
-    return null
-  const { events } = body
+  const events = isRecord(body) ? body['events'] : undefined
   if (!Array.isArray(events) || events.length > MAX_EVENTS) return null
-  const parsed: RawEvent[] = []
-  for (const event of events) {
-    if (typeof event !== 'object' || event === null) continue
-    const name: unknown = 'name' in event ? event.name : undefined
-    const value: unknown = 'value' in event ? event.value : undefined
-    if (typeof name !== 'string') continue
-    if (value !== undefined && typeof value !== 'string') continue
-    parsed.push({ name, value: value ?? '' })
-  }
-  return parsed
+  return events.flatMap((event) => {
+    const parsed = rawEvent(event)
+    return parsed ? [parsed] : []
+  })
+}
+
+/** `{name, value?}` with strings, or null. */
+function rawEvent(event: unknown): RawEvent | null {
+  if (!isRecord(event)) return null
+  const { name, value = '' } = event
+  return typeof name === 'string' && typeof value === 'string'
+    ? { name, value }
+    : null
 }
 
 /** Whether an event needs a venue id checked against the published data. */

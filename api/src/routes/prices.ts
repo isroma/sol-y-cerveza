@@ -1,10 +1,11 @@
 import type { Env } from '../env.ts'
 import {
-  identity,
   ipSalt,
   knownVenues,
   takeAllowance,
   turnstileOk,
+  visitor,
+  type Author,
 } from '../guard.ts'
 import { json, jsonBody } from '../http.ts'
 import {
@@ -31,9 +32,7 @@ const PRICES_MEMO_SECONDS = 60
 export function suggestionWrite(
   env: Env,
   suggestion: Suggestion,
-  voterHash: string,
-  netHash: string,
-  now: number,
+  { voterHash, netHash, now }: Author,
 ) {
   const { venueId, item, brand, cents } = suggestion
   return env.DB.prepare(
@@ -60,19 +59,21 @@ export async function suggest(request: Request, env: Env): Promise<Response> {
   if (read instanceof Response) return read
   const parsed = parseSuggestion(read.body)
   if (!parsed.ok) return json({ error: `invalid ${parsed.error}` }, 400)
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-  if (!(await turnstileOk(env, request, parsed.token, ip, TURNSTILE_ACTION)))
+  const check = { token: parsed.token, action: TURNSTILE_ACTION }
+  if (!(await turnstileOk(env, request, check)))
     return json({ error: 'bot check failed' }, 403)
-  if (!(await knownVenues(env)).has(parsed.value.venueId))
+  const { venueId } = parsed.value
+  if (!(await knownVenues(env)).has(venueId))
     return json({ error: 'unknown venue' }, 400)
 
-  const { voterHash, netHash } = await identity(salt, ip)
-  const { venueId } = parsed.value
-  const now = Date.now()
-  const capped = await takeAllowance(env, voterHash, netHash, venueId, 1, now)
+  const author = await visitor(salt, request)
+  const capped = await takeAllowance(env, author, {
+    venueKey: venueId,
+    parts: 1,
+  })
   if (capped) return capped
 
-  await suggestionWrite(env, parsed.value, voterHash, netHash, now).run()
+  await suggestionWrite(env, parsed.value, author).run()
   return json({ ok: true }, 201)
 }
 

@@ -9,6 +9,14 @@ import {
   VENUE_ID,
   type LatLon,
 } from '../../web/src/data/geo.ts'
+import {
+  compareText,
+  fail,
+  isIntIn,
+  isRecord,
+  isToken,
+  type Parsed,
+} from './parse.ts'
 
 /** The Turnstile action the app's report widget declares. */
 export const REPORT_TURNSTILE_ACTION = 'report'
@@ -71,80 +79,82 @@ function isVenueKind(value: unknown): value is VenueKind {
 }
 
 function coordinate(value: unknown, min: number, max: number): number | null {
-  if (
-    typeof value !== 'number' ||
-    !Number.isFinite(value) ||
-    value < min ||
-    value > max
-  )
-    return null
+  if (typeof value !== 'number' || !(value >= min && value <= max)) return null
   return Math.round(value * 1e6) / 1e6
 }
 
-/** The report and Turnstile token in a request body, or why it is invalid. */
-export function parseReport(
-  body: unknown,
-): { ok: true; value: Report; token: string } | { ok: false; error: string } {
-  if (typeof body !== 'object' || body === null)
-    return { ok: false, error: 'body' }
-  const { kind, venueId, lat, lon, name, venueKind, terrace, token } =
-    body as Record<string, unknown>
-  if (
-    kind !== 'move' &&
-    kind !== 'closed' &&
-    kind !== 'add' &&
-    kind !== 'terrace' &&
-    kind !== 'pin'
-  )
-    return { ok: false, error: 'kind' }
-  if (
-    kind !== 'add' &&
-    (typeof venueId !== 'string' || !VENUE_ID.test(venueId))
-  )
-    return { ok: false, error: 'venueId' }
-  // Reports must point inside Badajoz.
-  const point = {
-    lat: coordinate(lat, BADAJOZ_BBOX.south, BADAJOZ_BBOX.north),
-    lon: coordinate(lon, BADAJOZ_BBOX.west, BADAJOZ_BBOX.east),
-  }
-  const placed = kind === 'move' || kind === 'add' || kind === 'pin'
-  if (placed && point.lat === null) return { ok: false, error: 'lat' }
-  if (placed && point.lon === null) return { ok: false, error: 'lon' }
-  if (kind === 'terrace' && typeof terrace !== 'boolean')
-    return { ok: false, error: 'terrace' }
-  const cleaned = typeof name === 'string' ? cleanVenueName(name) : ''
-  if (kind === 'add') {
-    if (cleaned.length < 2 || cleaned.length > 60 || /http|www/i.test(cleaned))
-      return { ok: false, error: 'name' }
-    if (!isVenueKind(venueKind)) return { ok: false, error: 'venueKind' }
-    if (typeof terrace !== 'boolean') return { ok: false, error: 'terrace' }
-  }
-  if (typeof token !== 'string' || token.length === 0 || token.length > 4096)
-    return { ok: false, error: 'token' }
+type Fields = Record<string, unknown>
 
+/** A report's position inside Badajoz, or which coordinate is invalid. */
+function point(fields: Fields): LatLon | 'lat' | 'lon' {
+  const lat = coordinate(fields['lat'], BADAJOZ_BBOX.south, BADAJOZ_BBOX.north)
+  if (lat === null) return 'lat'
+  const lon = coordinate(fields['lon'], BADAJOZ_BBOX.west, BADAJOZ_BBOX.east)
+  return lon === null ? 'lon' : { lat, lon }
+}
+
+/** A missing venue's name: 2 to 60 characters after cleaning, and no links. */
+function venueName(value: unknown): string | null {
+  const name = typeof value === 'string' ? cleanVenueName(value) : ''
+  const valid = name.length >= 2 && name.length <= 60 && !/http|www/i.test(name)
+  return valid ? name : null
+}
+
+type ReportKind = Report['kind']
+const REPORT_KINDS: readonly ReportKind[] = [
+  'move',
+  'closed',
+  'add',
+  'terrace',
+  'pin',
+]
+const isReportKind = (value: unknown): value is ReportKind =>
+  REPORT_KINDS.some((kind) => kind === value)
+
+/** Each kind's report from the body's fields, or the name of the first invalid field. */
+const BUILD: {
+  [K in ReportKind]: (
+    fields: Fields,
+    venueId: string,
+  ) => Extract<Report, { kind: K }> | string
+} = {
+  closed: (_fields, venueId) => ({ kind: 'closed', venueId }),
+  terrace: (fields, venueId) => {
+    const terrace = fields['terrace']
+    return typeof terrace === 'boolean'
+      ? { kind: 'terrace', venueId, terrace }
+      : 'terrace'
+  },
+  move: (fields, venueId) => {
+    const at = point(fields)
+    return typeof at === 'string' ? at : { kind: 'move', venueId, ...at }
+  },
+  pin: (fields, venueId) => {
+    const at = point(fields)
+    return typeof at === 'string' ? at : { kind: 'pin', venueId, ...at }
+  },
+  add: (fields) => {
+    const at = point(fields)
+    if (typeof at === 'string') return at
+    const name = venueName(fields['name'])
+    if (name === null) return 'name'
+    const { venueKind, terrace } = fields
+    if (!isVenueKind(venueKind)) return 'venueKind'
+    if (typeof terrace !== 'boolean') return 'terrace'
+    return { kind: 'add', name, venueKind, terrace, ...at }
+  },
+}
+
+/** The report and Turnstile token in a request body, or why it is invalid. */
+export function parseReport(body: unknown): Parsed<Report> {
+  if (!isRecord(body)) return fail('body')
+  const { kind, venueId, token } = body
+  if (!isReportKind(kind)) return fail('kind')
   const id = typeof venueId === 'string' ? venueId : ''
-  const position = { lat: point.lat ?? 0, lon: point.lon ?? 0 }
-  if (kind === 'closed')
-    return { ok: true, value: { kind, venueId: id }, token }
-  if (kind === 'move' || kind === 'pin')
-    return { ok: true, value: { kind, venueId: id, ...position }, token }
-  if (kind === 'terrace')
-    return {
-      ok: true,
-      value: { kind, venueId: id, terrace: terrace === true },
-      token,
-    }
-  return {
-    ok: true,
-    value: {
-      kind,
-      name: cleaned,
-      venueKind: isVenueKind(venueKind) ? venueKind : 'bar',
-      terrace: terrace === true,
-      ...position,
-    },
-    token,
-  }
+  if (kind !== 'add' && !VENUE_ID.test(id)) return fail('venueId')
+  const report = BUILD[kind](body, id)
+  if (typeof report === 'string') return fail(report)
+  return isToken(token) ? { ok: true, value: report, token } : fail('token')
 }
 
 /** A row of `venue_reports`, as the admin query reads it. */
@@ -208,12 +218,60 @@ export type QueueEntry =
       owner: boolean
     }
 
-type Group = {
-  ids: number[]
-  nets: Set<string>
-  last: string
-  owner: boolean
+type Group = { ids: number[]; nets: Set<string>; last: string; owner: boolean }
+
+/** The group under `key`, started from `fresh` when new. */
+function groupFor<G>(groups: Map<string, G>, key: string, fresh: () => G): G {
+  const group = groups.get(key) ?? fresh()
+  groups.set(key, group)
+  return group
 }
+
+/** Adds a row to a group. */
+function join(group: Group, row: ReportRow): void {
+  group.ids.push(row.id)
+  group.nets.add(row.net_hash)
+  if (row.created_at > group.last) group.last = row.created_at
+  if (row.by_owner === 1) group.owner = true
+}
+
+const emptyGroup = (): Group => ({
+  ids: [],
+  nets: new Set(),
+  last: '',
+  owner: false,
+})
+
+/** What a group of rows adds to every entry: its ids, reporters, newest row and owner flag. */
+const summary = (group: Group) => ({
+  ids: group.ids.sort((a, b) => a - b),
+  reporters: group.nets.size,
+  last: group.last,
+  owner: group.owner,
+})
+
+/** A `move`, `pin` or `add` row as its own entry. */
+function single(row: ReportRow): QueueEntry | null {
+  const base = {
+    ids: [row.id],
+    lat: row.lat ?? 0,
+    lon: row.lon ?? 0,
+    reporters: 1,
+    last: row.created_at,
+    owner: row.by_owner === 1,
+  }
+  if (row.kind === 'move' || row.kind === 'pin')
+    return { ...base, kind: row.kind, venueId: row.venue_id }
+  if (row.kind !== 'add') return null
+  const { name, venue_kind: venueKind } = row
+  return { ...base, kind: 'add', name, venueKind, terrace: row.terrace === 1 }
+}
+
+/** The owner's changes first (the admin applies them as it loads), then most reporters, then newest. */
+const queueOrder = (a: QueueEntry, b: QueueEntry): number =>
+  Number(b.owner) - Number(a.owner) ||
+  b.reporters - a.reporters ||
+  compareText(b.last, a.last)
 
 /**
  * The admin's review queue from pending rows: `closed` grouped per venue and
@@ -224,109 +282,54 @@ type Group = {
  * come first.
  */
 export function reportQueue(rows: readonly ReportRow[]): QueueEntry[] {
-  const closed = new Map<string, Group>()
+  const closed = new Map<string, Group & { venueId: string }>()
   const answers = new Map<
     string,
     Group & { venueId: string; terrace: boolean }
   >()
   const entries: QueueEntry[] = []
-  const join = (group: Group, row: ReportRow) => {
-    group.ids.push(row.id)
-    group.nets.add(row.net_hash)
-    if (row.created_at > group.last) group.last = row.created_at
-    if (row.by_owner === 1) group.owner = true
-  }
   for (const row of rows) {
-    if (row.kind === 'closed') {
-      const group = closed.get(row.venue_id) ?? {
-        ids: [],
-        nets: new Set(),
-        last: '',
-        owner: false,
-      }
-      join(group, row)
-      closed.set(row.venue_id, group)
-      continue
+    const venueId = row.venue_id
+    const terrace = row.terrace === 1
+    if (row.kind === 'closed')
+      join(
+        groupFor(closed, venueId, () => ({ ...emptyGroup(), venueId })),
+        row,
+      )
+    else if (row.kind === 'terrace') {
+      const key = `${venueId}|${terrace}`
+      const fresh = () => ({ ...emptyGroup(), venueId, terrace })
+      join(groupFor(answers, key, fresh), row)
+    } else {
+      const entry = single(row)
+      if (entry) entries.push(entry)
     }
-    if (row.kind === 'terrace') {
-      const terrace = row.terrace === 1
-      const key = `${row.venue_id}|${terrace}`
-      const group = answers.get(key) ?? {
-        ids: [],
-        nets: new Set(),
-        last: '',
-        owner: false,
-        venueId: row.venue_id,
-        terrace,
-      }
-      join(group, row)
-      answers.set(key, group)
-      continue
-    }
-    const base = {
-      ids: [row.id],
-      lat: row.lat ?? 0,
-      lon: row.lon ?? 0,
-      reporters: 1,
-      last: row.created_at,
-      owner: row.by_owner === 1,
-    }
-    if (row.kind === 'move' || row.kind === 'pin')
-      entries.push({ ...base, kind: row.kind, venueId: row.venue_id })
-    if (row.kind === 'add')
-      entries.push({
-        ...base,
-        kind: 'add',
-        name: row.name,
-        venueKind: row.venue_kind,
-        terrace: row.terrace === 1,
-      })
   }
-  for (const [venueId, group] of closed)
-    entries.push({
-      ids: group.ids.sort((a, b) => a - b),
-      kind: 'closed',
-      venueId,
-      reporters: group.nets.size,
-      last: group.last,
-      owner: group.owner,
-    })
+  for (const group of closed.values())
+    entries.push({ ...summary(group), kind: 'closed', venueId: group.venueId })
   for (const group of answers.values())
     entries.push({
-      ids: group.ids.sort((a, b) => a - b),
+      ...summary(group),
       kind: 'terrace',
       venueId: group.venueId,
       terrace: group.terrace,
-      reporters: group.nets.size,
-      last: group.last,
-      owner: group.owner,
     })
-  // The owner's changes first: the admin applies them as it loads.
-  return entries.sort((a, b) =>
-    a.owner !== b.owner
-      ? Number(b.owner) - Number(a.owner)
-      : b.reporters !== a.reporters
-        ? b.reporters - a.reporters
-        : a.last < b.last
-          ? 1
-          : a.last > b.last
-            ? -1
-            : 0,
-  )
+  return entries.sort(queueOrder)
 }
 
 /** A resolution in a request body (`{ids, status}`), or null when it is invalid. */
 export function parseResolution(
   body: unknown,
 ): { ids: number[]; status: 'accepted' | 'rejected' } | null {
-  if (typeof body !== 'object' || body === null) return null
-  const { ids, status } = body as Record<string, unknown>
+  if (!isRecord(body)) return null
+  const { ids, status } = body
   if (status !== 'accepted' && status !== 'rejected') return null
-  if (!Array.isArray(ids) || ids.length === 0 || ids.length > 500) return null
-  const valid: number[] = []
-  for (const id of ids) {
-    if (typeof id !== 'number' || !Number.isInteger(id) || id < 1) return null
-    valid.push(id)
-  }
-  return { ids: valid, status }
+  const valid =
+    Array.isArray(ids) &&
+    ids.length > 0 &&
+    ids.length <= 500 &&
+    ids.every((id) => isIntIn(id, 1, Number.MAX_SAFE_INTEGER))
+  return valid
+    ? { ids: ids.filter((id) => typeof id === 'number'), status }
+    : null
 }

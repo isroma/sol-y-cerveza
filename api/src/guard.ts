@@ -1,5 +1,5 @@
 import type { Env } from './env.ts'
-import { json } from './http.ts'
+import { clientIp, json } from './http.ts'
 import {
   DAILY_LIMIT,
   EVENT_RETENTION_HOURS,
@@ -14,6 +14,7 @@ import {
 } from './logic.ts'
 import type { LatLon } from '../../web/src/data/geo.ts'
 import type { LeafOffSeen } from './sun.ts'
+import { isRecord } from './parse.ts'
 
 let venues: {
   ids: Map<string, LatLon>
@@ -21,50 +22,37 @@ let venues: {
   until: number
 } | null = null
 
+/** A record's venue position, or NaN when it has none (never within range of anything). */
+function positionOf(record: Record<string, unknown>): LatLon {
+  const venue = record['venue']
+  if (!isRecord(venue)) return { lat: NaN, lon: NaN }
+  const { lat, lon } = venue
+  return typeof lat === 'number' && typeof lon === 'number'
+    ? { lat, lon }
+    : { lat: NaN, lon: NaN }
+}
+
+const textOrNull = (value: unknown): string | null =>
+  typeof value === 'string' ? value : null
+
 /** Venue ids in the published data and each venue's position, cached for an hour per isolate. */
 export async function knownVenues(env: Env): Promise<Map<string, LatLon>> {
   if (venues && venues.until > Date.now()) return venues.ids
   const response = await fetch(env.TERRACES_URL, { cf: { cacheTtl: 3600 } })
   if (!response.ok) throw new Error(`terraces.json: HTTP ${response.status}`)
   const data: unknown = await response.json()
-  const records =
-    typeof data === 'object' &&
-    data !== null &&
-    'terraces' in data &&
-    Array.isArray(data.terraces)
-      ? data.terraces
-      : []
+  const file = isRecord(data) ? data : {}
+  const records = Array.isArray(file['terraces']) ? file['terraces'] : []
   const ids = new Map<string, LatLon>()
   for (const record of records)
-    if (
-      typeof record === 'object' &&
-      record !== null &&
-      typeof record.id === 'string'
-    ) {
-      const venue: unknown = record.venue
-      const position =
-        typeof venue === 'object' &&
-        venue !== null &&
-        'lat' in venue &&
-        'lon' in venue &&
-        typeof venue.lat === 'number' &&
-        typeof venue.lon === 'number'
-          ? { lat: venue.lat, lon: venue.lon }
-          : { lat: NaN, lon: NaN }
-      ids.set(record.id, position)
-    }
-  const file = typeof data === 'object' && data !== null ? data : {}
-  const from =
-    'leaf_off_from' in file && typeof file.leaf_off_from === 'string'
-      ? file.leaf_off_from
-      : null
-  const until =
-    'leaf_off_until' in file && typeof file.leaf_off_until === 'string'
-      ? file.leaf_off_until
-      : null
+    if (isRecord(record) && typeof record['id'] === 'string')
+      ids.set(record['id'], positionOf(record))
   venues = {
     ids,
-    seen: { leaf_off_from: from, leaf_off_until: until },
+    seen: {
+      leaf_off_from: textOrNull(file['leaf_off_from']),
+      leaf_off_until: textOrNull(file['leaf_off_until']),
+    },
     until: Date.now() + 3600_000,
   }
   return ids
@@ -86,12 +74,11 @@ export async function sha256(text: string): Promise<string> {
     .join('')
 }
 
+/** Whether the request's Turnstile `token` passes, issued by the widget's `action`. */
 export async function turnstileOk(
   env: Env,
   request: Request,
-  token: string,
-  ip: string,
-  action: string,
+  { token, action }: { token: string; action: string },
 ): Promise<boolean> {
   const secret = env.TURNSTILE_SECRET ?? ''
   const testSecret = isTestSecret(secret)
@@ -104,7 +91,7 @@ export async function turnstileOk(
   const form = new FormData()
   form.append('secret', secret)
   form.append('response', token)
-  form.append('remoteip', ip)
+  form.append('remoteip', clientIp(request))
   const response = await fetch(
     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
     {
@@ -113,7 +100,11 @@ export async function turnstileOk(
     },
   )
   const result: unknown = await response.json()
-  return turnstilePassed(result, env.ALLOWED_ORIGINS, testSecret, action)
+  return turnstilePassed(result, {
+    allowedOrigins: env.ALLOWED_ORIGINS,
+    testSecret,
+    expectedAction: action,
+  })
 }
 
 export const LIMIT_MESSAGES = {
@@ -127,6 +118,23 @@ export function ipSalt(env: Env): string | Response {
   if (saltUsable(env.IP_SALT)) return env.IP_SALT
   console.error('IP_SALT is unset or too short: refusing to hash addresses')
   return json({ error: 'not configured' }, 503)
+}
+
+/** Who writes a row and when; the owner's own rows are stored accepted. */
+export type Author = {
+  voterHash: string
+  netHash: string
+  now: number
+  byOwner: boolean
+}
+
+/** A visitor as the author of what their request writes, now. */
+export async function visitor(salt: string, request: Request): Promise<Author> {
+  return {
+    ...(await identity(salt, clientIp(request))),
+    now: Date.now(),
+    byOwner: false,
+  }
 }
 
 /** The salted voter and network hashes of a request's address. */
@@ -150,11 +158,8 @@ export async function identity(
  */
 export async function takeAllowance(
   env: Env,
-  voterHash: string,
-  netHash: string,
-  venueKey: string,
-  parts: number,
-  now: number,
+  { voterHash, netHash, now }: Author,
+  { venueKey, parts }: { venueKey: string; parts: number },
 ): Promise<Response | null> {
   const dayAgo = new Date(now - 86400_000).toISOString()
   const hourAgo = new Date(now - 3600_000).toISOString()

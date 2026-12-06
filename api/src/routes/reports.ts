@@ -1,12 +1,17 @@
-import { CHANGE_TURNSTILE_ACTION, parseChange } from '../changes.ts'
+import {
+  CHANGE_TURNSTILE_ACTION,
+  parseChange,
+  type Change,
+} from '../changes.ts'
 import type { Env } from '../env.ts'
 import {
-  identity,
   ipSalt,
   knownVenues,
   leafOffSeen,
   takeAllowance,
   turnstileOk,
+  visitor,
+  type Author,
 } from '../guard.ts'
 import { json, jsonBody } from '../http.ts'
 import { distanceMetres, type LatLon } from '../../../web/src/data/geo.ts'
@@ -23,6 +28,7 @@ import {
 } from '../reports.ts'
 import { suggestionWrite } from './prices.ts'
 import { skySighting, sunWrites } from './sun.ts'
+import type { Sighting } from '../sun.ts'
 
 /**
  * Why a report about a published venue is refused (unknown venue, or a
@@ -49,10 +55,7 @@ export function reportRefused(
 export function reportWrites(
   env: Env,
   value: Report,
-  voterHash: string,
-  netHash: string,
-  now: number,
-  byOwner = false,
+  { voterHash, netHash, now, byOwner }: Author,
 ) {
   const venueId = value.kind === 'add' ? '' : value.venueId
   const replaced =
@@ -94,16 +97,8 @@ export async function report(request: Request, env: Env): Promise<Response> {
   if (read instanceof Response) return read
   const parsed = parseReport(read.body)
   if (!parsed.ok) return json({ error: `invalid ${parsed.error}` }, 400)
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-  if (
-    !(await turnstileOk(
-      env,
-      request,
-      parsed.token,
-      ip,
-      REPORT_TURNSTILE_ACTION,
-    ))
-  )
+  const check = { token: parsed.token, action: REPORT_TURNSTILE_ACTION }
+  if (!(await turnstileOk(env, request, check)))
     return json({ error: 'bot check failed' }, 403)
   const value = parsed.value
   const venueKey = value.kind === 'add' ? newVenueKey(value) : value.venueId
@@ -112,21 +107,63 @@ export async function report(request: Request, env: Env): Promise<Response> {
     if (refused) return refused
   }
 
-  const { voterHash, netHash } = await identity(salt, ip)
-  const now = Date.now()
-  const capped = await takeAllowance(env, voterHash, netHash, venueKey, 1, now)
+  const author = await visitor(salt, request)
+  const capped = await takeAllowance(env, author, { venueKey, parts: 1 })
   if (capped) return capped
 
-  await env.DB.batch(reportWrites(env, value, voterHash, netHash, now))
+  await env.DB.batch(reportWrites(env, value, author))
   return json({ ok: true }, 201)
 }
 
 /**
+ * A parsed change checked against the published data: the venue exists, each
+ * report's position is near it, and where the sun was for a sun or shade
+ * report. The response that refuses it otherwise. Shared with the owner's
+ * changes (routes/owner.ts).
+ */
+export async function checkChange(
+  env: Env,
+  { venueId, reports, sky }: Change,
+  now: number,
+): Promise<{ sun: Sighting | null } | Response> {
+  const published = await knownVenues(env)
+  if (!published.has(venueId)) return json({ error: 'unknown venue' }, 400)
+  for (const value of reports) {
+    const refused =
+      value.kind === 'add' ? null : reportRefused(published, value)
+    if (refused) return refused
+  }
+  if (!sky) return { sun: null }
+  const sun = await skySighting({
+    kind: sky,
+    position: published.get(venueId),
+    now,
+    leafOff: await leafOffSeen(env),
+  })
+  return sun instanceof Response ? sun : { sun }
+}
+
+/** Everything one change writes, stored together or not at all. */
+export function changeWrites(
+  env: Env,
+  { venueId, price, reports, sky }: Change,
+  { sun, author }: { sun: Sighting | null; author: Author },
+): D1PreparedStatement[] {
+  return [
+    ...(price ? [suggestionWrite(env, price, author)] : []),
+    ...reports.flatMap((value) => reportWrites(env, value, author)),
+    ...(sun && sky
+      ? sunWrites(env, { venueId, value: sun, kind: sky }, author)
+      : []),
+  ]
+}
+
+/**
  * Everything a visitor suggests for one venue from the card's back (a price,
- * a move, closed, a terrace answer, a tables pin, sun now) behind one bot
- * check, stored together or not at all. Each part counts towards the caps as
- * its own request would, and each report replaces the voter's open one of its
- * kind, as on POST /v1/reports.
+ * a move, closed, a terrace answer, a tables pin, sun or shade now) behind one
+ * bot check, stored together or not at all. Each part counts towards the caps
+ * as its own request would, and each report replaces the voter's open one of
+ * its kind, as on POST /v1/reports.
  */
 export async function change(request: Request, env: Env): Promise<Response> {
   const salt = ipSalt(env)
@@ -135,58 +172,22 @@ export async function change(request: Request, env: Env): Promise<Response> {
   if (read instanceof Response) return read
   const parsed = parseChange(read.body)
   if (!parsed.ok) return json({ error: `invalid ${parsed.error}` }, 400)
-  const ip = request.headers.get('CF-Connecting-IP') ?? 'unknown'
-  if (
-    !(await turnstileOk(
-      env,
-      request,
-      parsed.token,
-      ip,
-      CHANGE_TURNSTILE_ACTION,
-    ))
-  )
+  const check = { token: parsed.token, action: CHANGE_TURNSTILE_ACTION }
+  if (!(await turnstileOk(env, request, check)))
     return json({ error: 'bot check failed' }, 403)
-  const { venueId, price, reports } = parsed.value
-  const published = await knownVenues(env)
-  if (!published.has(venueId)) return json({ error: 'unknown venue' }, 400)
-  for (const value of reports) {
-    if (value.kind === 'add') continue
-    const refused = reportRefused(published, value)
-    if (refused) return refused
-  }
-  const now = Date.now()
-  const { sky } = parsed.value
-  const sun = sky
-    ? await skySighting(
-        sky,
-        published.get(venueId),
-        now,
-        await leafOffSeen(env),
-      )
-    : null
-  if (sun instanceof Response) return sun
+  const value = parsed.value
+  const checked = await checkChange(env, value, Date.now())
+  if (checked instanceof Response) return checked
 
-  const { voterHash, netHash } = await identity(salt, ip)
-  const parts = (price ? 1 : 0) + reports.length + (sun ? 1 : 0)
-  const capped = await takeAllowance(
-    env,
-    voterHash,
-    netHash,
-    venueId,
+  const author = await visitor(salt, request)
+  const parts =
+    Number(value.price !== null) + value.reports.length + Number(!!checked.sun)
+  const capped = await takeAllowance(env, author, {
+    venueKey: value.venueId,
     parts,
-    now,
-  )
+  })
   if (capped) return capped
-
-  await env.DB.batch([
-    ...(price ? [suggestionWrite(env, price, voterHash, netHash, now)] : []),
-    ...reports.flatMap((value) =>
-      reportWrites(env, value, voterHash, netHash, now),
-    ),
-    ...(sun && sky
-      ? sunWrites(env, venueId, sun, voterHash, netHash, now, false, sky)
-      : []),
-  ])
+  await env.DB.batch(changeWrites(env, value, { sun: checked.sun, author }))
   return json({ ok: true }, 201)
 }
 

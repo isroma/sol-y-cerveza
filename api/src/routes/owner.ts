@@ -1,5 +1,5 @@
 import type { Env } from '../env.ts'
-import { knownVenues, leafOffSeen } from '../guard.ts'
+import { knownVenues, type Author } from '../guard.ts'
 import { parseChange } from '../changes.ts'
 import { json, jsonBody } from '../http.ts'
 import {
@@ -10,11 +10,24 @@ import {
 } from '../logic.ts'
 import { parseReport } from '../reports.ts'
 import { purgePrices } from './prices.ts'
-import { reportRefused, reportWrites } from './reports.ts'
-import { purgeSun, skySighting, sunWrites } from './sun.ts'
+import {
+  changeWrites,
+  checkChange,
+  reportRefused,
+  reportWrites,
+} from './reports.ts'
+import { purgeSun } from './sun.ts'
 
 /** Stands in for the voter and network hashes on the owner's reports. */
 const OWNER_HASH = 'owner'
+
+/** The owner as the author of a change: no hashes to keep, stored accepted. */
+const owner = (now: number): Author => ({
+  voterHash: OWNER_HASH,
+  netHash: OWNER_HASH,
+  now,
+  byOwner: true,
+})
 
 export async function ownerPrice(
   request: Request,
@@ -76,45 +89,18 @@ export async function ownerChange(
   if (read instanceof Response) return read
   const parsed = parseChange(read.body, true)
   if (!parsed.ok) return json({ error: `invalid ${parsed.error}` }, 400)
-  const { venueId, price, reports } = parsed.value
-  const published = await knownVenues(env)
-  if (!published.has(venueId)) return json({ error: 'unknown venue' }, 400)
-  for (const value of reports) {
-    if (value.kind === 'add') continue
-    const refused = reportRefused(published, value)
-    if (refused) return refused
-  }
   const now = Date.now()
-  const { sky } = parsed.value
-  const sun = sky
-    ? await skySighting(
-        sky,
-        published.get(venueId),
-        now,
-        await leafOffSeen(env),
-      )
-    : null
-  if (sun instanceof Response) return sun
+  const checked = await checkChange(env, parsed.value, now)
+  if (checked instanceof Response) return checked
+  const { price } = parsed.value
+  // The owner's price is a confirmed price, not a suggestion.
+  const change = { ...parsed.value, price: null }
   await env.DB.batch([
     ...(price ? ownerPriceWrites(env, price, madridDate(new Date(now))) : []),
-    ...reports.flatMap((value) =>
-      reportWrites(env, value, OWNER_HASH, OWNER_HASH, now, true),
-    ),
-    ...(sun
-      ? sunWrites(
-          env,
-          venueId,
-          sun,
-          OWNER_HASH,
-          OWNER_HASH,
-          now,
-          true,
-          sky ?? 'sun',
-        )
-      : []),
+    ...changeWrites(env, change, { sun: checked.sun, author: owner(now) }),
   ])
   if (price) await purgePrices(request)
-  if (sun) await purgeSun(request)
+  if (checked.sun) await purgeSun(request)
   return json({ ok: true }, 201)
 }
 
@@ -134,9 +120,7 @@ export async function ownerReport(
     const refused = reportRefused(await knownVenues(env), value)
     if (refused) return refused
   }
-  await env.DB.batch(
-    reportWrites(env, value, OWNER_HASH, OWNER_HASH, Date.now(), true),
-  )
+  await env.DB.batch(reportWrites(env, value, owner(Date.now())))
   return json({ ok: true }, 201)
 }
 

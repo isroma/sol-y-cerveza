@@ -22,6 +22,14 @@ import {
 
 // Sun reports (#364, ADR-0012).
 
+/** sunCorrections with the rows and rejections as separate arguments. */
+const sunRuns = (
+  rows: readonly SunRow[],
+  rejections: readonly RejectionRow[],
+  now: number,
+  kind?: 'sun' | 'shade',
+) => sunCorrections({ rows, rejections }, now, kind)
+
 const BADAJOZ = { lat: 38.878, lon: -6.97 }
 const NOW = Date.parse('2026-11-25T12:00:00.000Z')
 const TODAY = '2026-11-25T11:00:00.000Z'
@@ -55,7 +63,7 @@ const rejection = (fields: Partial<RejectionRow>): RejectionRow => ({
 
 /** The runs as [from, to, altitude, confirmed]. */
 const runs = (rows: SunRow[], rejections: RejectionRow[] = []) =>
-  sunCorrections(rows, rejections, NOW).map((c) => [
+  sunRuns(rows, rejections, NOW).map((c) => [
     c.from,
     c.to,
     c.altitude,
@@ -204,7 +212,7 @@ describe('sunCorrections', () => {
   })
 
   it('keeps a run across north as one, from > to', () => {
-    const corrections = sunCorrections(
+    const corrections = sunRuns(
       [
         row({ net_hash: 'n1', azimuth: 359.6 }),
         row({ net_hash: 'n2', azimuth: 0.2 }),
@@ -232,7 +240,7 @@ describe('sunCorrections', () => {
       runs([...networks([30, 30]), row({ net_hash: 'n3', leaf_off: 1 })]),
     ).toEqual([])
     expect(
-      sunCorrections(networks([30, 30, 30], { leaf_off: 1 }), [], NOW).map(
+      sunRuns(networks([30, 30, 30], { leaf_off: 1 }), [], NOW).map(
         (c) => c.leafOff,
       ),
     ).toEqual([true])
@@ -302,7 +310,7 @@ describe('sunCorrections', () => {
   })
 
   it('counts the networks behind a run and its newest report', () => {
-    const [run] = sunCorrections(
+    const [run] = sunRuns(
       [
         ...networks([30, 30, 30]),
         row({
@@ -332,7 +340,7 @@ describe('sunCorrections', () => {
       confirmed: boolean
       from: number
     }) => `${c.venueId} ${c.leafOff} ${c.confirmed} ${c.from}`
-    const forward = sunCorrections(rows, [], NOW)
+    const forward = sunRuns(rows, [], NOW)
     expect(forward.map(key)).toEqual([
       'osm:node/1 false false 175',
       'osm:node/1 false true 5',
@@ -340,7 +348,7 @@ describe('sunCorrections', () => {
       'osm:node/2 false false 85',
       'osm:node/2 false false 265',
     ])
-    expect(sunCorrections([...rows].reverse(), [], NOW)).toEqual(forward)
+    expect(sunRuns([...rows].reverse(), [], NOW)).toEqual(forward)
   })
 })
 
@@ -445,7 +453,7 @@ describe('shade floors', () => {
   const shade = (fields: Partial<SunRow> = {}) =>
     row({ kind: 'shade', ...fields })
   const floors = (rows: SunRow[], rejections: RejectionRow[] = []) =>
-    sunCorrections(rows, rejections, NOW, 'shade').map((c) => [
+    sunRuns(rows, rejections, NOW, 'shade').map((c) => [
       c.from,
       c.to,
       c.altitude,
