@@ -30,12 +30,3 @@ export function reportableSky(
   ]
   return state === 'shade' ? 'sun' : state === 'sun' ? 'shade' : null
 }
-
-/** Whether a visitor can say "the sun is here" for `venue` at `now` (reportableSky). */
-export function canReportSun(
-  venue: Terrace,
-  corrections: readonly SunCorrection[],
-  now: Date,
-): boolean {
-  return reportableSky(venue, corrections, now) === 'sun'
-}

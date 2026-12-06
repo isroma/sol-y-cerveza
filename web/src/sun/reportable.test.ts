@@ -5,7 +5,10 @@ import {
   sunCorrection,
   withoutHorizon,
 } from '../test/fixtures.ts'
-import { canReportSun, reportableSky } from './reportable.ts'
+import { reportableSky } from './reportable.ts'
+
+const canReportSun = (...args: Parameters<typeof reportableSky>) =>
+  reportableSky(...args) === 'sun'
 
 // 13:40 in Madrid at the winter solstice: the sun is about 28° up, south.
 const NOON = new Date('2026-12-21T12:40:00Z')

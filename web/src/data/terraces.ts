@@ -119,7 +119,6 @@ const terracesEnvelopeSchema = z.extend(terracesFileSchema, {
 
 export type LatLon = z.infer<typeof latLonSchema>
 export type Price = z.infer<typeof priceSchema>
-export type DatasetSunCorrection = z.infer<typeof sunCorrectionSchema>
 export type Terrace = z.infer<typeof terraceSchema>
 export type TerracesFile = z.infer<typeof terracesFileSchema>
 

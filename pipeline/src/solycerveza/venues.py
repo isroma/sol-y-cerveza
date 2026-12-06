@@ -11,7 +11,7 @@ import logging
 import time
 from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Annotated, Any, Literal, TypeIs
+from typing import Annotated, Any, Literal
 
 import httpx
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
@@ -43,10 +43,6 @@ VENUE_ID_PATTERN = rf"^({VENUE_ID_ALTERNATIVES})$"
 def venue_source(venue_id: str) -> str:
     """The source a venue id comes from: "osm", "overture", "junta" or "review"."""
     return venue_id.split(":", 1)[0]
-
-
-def is_kind(value: object) -> TypeIs[Kind]:
-    return value in KINDS
 
 
 # OSM amenities listed as one of our kinds: fast food places have terraces and serve beer too.
