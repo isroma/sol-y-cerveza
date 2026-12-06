@@ -203,6 +203,13 @@
   box-shadow: var(--shadow);
 }
 
+/* The login (from /admin, logged out) sits in the middle of the screen. */
+.admin-panel--login {
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+}
+
 /* The panel's title line: "Admin", with the cross that closes it. */
 .admin-panel > strong,
 .admin-panel form > strong {

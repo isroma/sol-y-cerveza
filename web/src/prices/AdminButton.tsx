@@ -88,7 +88,9 @@ export function AdminButton() {
         createPortal(
           <div
             ref={panelRef}
-            className="admin-panel"
+            // The login is centred on screen; the logged-in panel opens from
+            // the Admin pill, under the header.
+            className={token ? 'admin-panel' : 'admin-panel admin-panel--login'}
             role="dialog"
             aria-label="Admin"
           >
