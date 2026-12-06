@@ -37,6 +37,15 @@ To run the app:
 
 Live reload against the Vite dev server is possible (`server.url` in the Capacitor config), but it is not set up yet.
 
+## Icons and splash screens
+
+The app icons and splash screens are the mark from `web/public/favicon.svg` on the brand cream (`#FFF4DC`, the adaptive icon background in `android/app/src/main/res/values/ic_launcher_background.xml`), made in #89:
+
+- iOS: `ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png` (1024 px, opaque) and the three `Splash.imageset` images (2732 px).
+- Android: `ic_launcher`, `ic_launcher_round` and the adaptive `ic_launcher_foreground` in every `mipmap-*`, and `splash.png` in every `drawable*`. Android 12 and later ignore `splash.png` and draw the launcher icon on `windowSplashScreenBackground` (`AppTheme.NoActionBarLaunch` in `values/styles.xml`), which uses the same cream.
+
+When the mark changes, regenerate these at the same sizes as well as the web icons (`npm run brand-images` covers only `web/public/`).
+
 ## What CI builds
 
 `.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc` or the workflow, on the same paths on `main`, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. Both jobs build the web app and run `npx cap sync` for their platform, then:
@@ -47,7 +56,6 @@ Live reload against the Vite dev server is possible (`server.url` in the Capacit
 ## Out of scope for now
 
 - Geolocation to centre the map on the user (`@capacitor/geolocation`, plus the iOS and Android location permission strings). Follow-up to #7.
-- App icons and splash screens: the projects still use Capacitor's defaults.
 - Store distribution, which will need:
   - an Apple Developer Program membership, a distribution certificate and provisioning profile, and an App Store Connect record for the bundle ID;
   - a Google Play Console account and an upload keystore (Play App Signing), with the release build signed in CI from GitHub secrets;
