@@ -4,6 +4,7 @@ import { BADAJOZ_BBOX } from '../data/geo.ts'
 import { track } from '../telemetry.ts'
 import { CategoryIcon } from '../ui/CategoryIcon.tsx'
 import { pitchForZoom } from './camera.ts'
+import { canLocate, watchLocation, type Fix } from '../native/location.ts'
 import { CATEGORY_LABELS, LEAF_OFF_INFO } from '../ui/categoryStyle.ts'
 import {
   ChevronDownIcon,
@@ -63,19 +64,18 @@ export function MapControls({
     m.easeTo({ zoom, pitch: pitchForZoom(zoom), duration: 400 })
   }
 
-  // The last fix, and the browser watch that keeps the dot following you.
-  const lastFix = useRef<[number, number] | null>(null)
-  const watchId = useRef<number | null>(null)
+  // The last fix, and the watch that keeps the dot following you.
+  const lastFix = useRef<Fix | null>(null)
+  const stopWatch = useRef<(() => void) | null>(null)
 
   const stopWatching = () => {
-    if (watchId.current !== null)
-      navigator.geolocation.clearWatch(watchId.current)
-    watchId.current = null
+    stopWatch.current?.()
+    stopWatch.current = null
   }
 
   useEffect(() => stopWatching, [])
 
-  const flyToUser = ([lon, lat]: [number, number]) => {
+  const flyToUser = ([lon, lat]: Fix) => {
     const m = map()
     if (!m) return
     const inside =
@@ -100,19 +100,18 @@ export function MapControls({
   const locate = () => {
     track('locate')
     setLocateError(null)
-    if (!('geolocation' in navigator)) {
+    if (!canLocate()) {
       setLocateError('Tu navegador no permite localizarte.')
       return
     }
-    if (watchId.current !== null) {
+    if (stopWatch.current !== null) {
       if (lastFix.current) flyToUser(lastFix.current)
       return
     }
-    watchId.current = navigator.geolocation.watchPosition(
-      ({ coords }) => {
+    stopWatch.current = watchLocation({
+      onFix: (fix) => {
         const m = map()
         if (!m) return
-        const fix: [number, number] = [coords.longitude, coords.latitude]
         const first = lastFix.current === null
         lastFix.current = fix
         if (!userMarker.current) {
@@ -123,18 +122,17 @@ export function MapControls({
         userMarker.current.setLngLat(fix).addTo(m)
         if (first) flyToUser(fix)
       },
-      (error) => {
+      onError: (denied) => {
         // A lost signal while following keeps the last dot; anything else
         // stops, so the next tap asks again.
-        if (lastFix.current && error.code !== error.PERMISSION_DENIED) return
+        if (lastFix.current && !denied) return
         stopWatching()
         lastFix.current = null
         userMarker.current?.remove()
         userMarker.current = null
         setLocateError('No hemos podido obtener tu ubicación.')
       },
-      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 },
-    )
+    })
   }
 
   return (
