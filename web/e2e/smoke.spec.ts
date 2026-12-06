@@ -232,6 +232,25 @@ test('picking a venue from the list opens its card', async ({ page }) => {
       .toBe(2)
 })
 
+test('with a card open, tapping another badge only closes the card', async ({
+  page,
+}) => {
+  await openApp(page)
+  await showSidebar(page)
+  await venueRow(page, 'Bar Sol Uno').click()
+  const card = page.locator('.pin-card')
+  await expect(card).toContainText('Bar Sol Uno')
+  await settledZoom(page)
+
+  // The first tap on another venue closes the card and opens nothing (#562).
+  const other = page.locator('.pin-marker[aria-label^="Café Sol Dos"]')
+  await other.dispatchEvent('click')
+  await expect(card).toBeHidden()
+  // The next tap opens it.
+  await other.dispatchEvent('click')
+  await expect(card).toContainText('Café Sol Dos')
+})
+
 test('the card folds into its badge when zoomed out', async ({ page }) => {
   await openApp(page)
   await showSidebar(page)
