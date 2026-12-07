@@ -113,6 +113,17 @@ The map's locate button follows the device through `web/src/native/location.ts`:
 
 To test it, set a position in Badajoz: `xcrun simctl location <device> set 38.8790,-6.9706` on iOS, or `adb emu geo fix -6.9706 38.8790` on Android.
 
+## Data in the apps
+
+The apps load `data/` from the live site, `https://isroma.github.io/sol-y-cerveza/data/` (`LIVE_DATA_BASE` in `web/src/data/dataUrl.ts`), not from the copy built into them:
+
+- A Publish reaches the apps as soon as Pages deploys it, with no new app release.
+- `trees.json`, `buildings.json` and `bridge-mesh.json` exist only on the deployed site (the Pages deploy copies them from the `height-tiles` branch). Built locally or in CI the app has none of them, and without the live site it would draw the basemap's flat buildings and no tree crowns or shadows.
+- GitHub Pages sends `Access-Control-Allow-Origin: *` and `Cache-Control: max-age=600`.
+- Offline, `terraces.json` falls back to the copy in the app (`loadTerraces` in `web/src/data/terraces.ts`). The LiDAR files come from the WebView's HTTP cache if it still has them, and otherwise don't load, as before.
+
+The API (prices, sun corrections, suggestions) is the live Worker whenever the app is built with `VITE_PRICES_API` and `VITE_TURNSTILE_SITE_KEY` ([Everyday commands](#everyday-commands)).
+
 ## What CI builds
 
 `.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc` or the workflow, on the same paths on `main`, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. Both jobs build the web app and run `npx cap sync` for their platform, then:
