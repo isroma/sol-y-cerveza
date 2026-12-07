@@ -143,10 +143,19 @@ export function App() {
   }, [time, selectedId])
 
   // Keep "now" current: the marker on the bar, the time while it follows the
-  // clock, and the date after midnight.
+  // clock, and the date after midnight. Timers stall in a background tab or
+  // app, so coming back to it updates at once too.
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(madridNow()), 60_000)
-    return () => window.clearInterval(timer)
+    const update = () => setNow(madridNow())
+    const timer = window.setInterval(update, 60_000)
+    const onShow = () => {
+      if (document.visibilityState === 'visible') update()
+    }
+    document.addEventListener('visibilitychange', onShow)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onShow)
+    }
   }, [])
 
   const track = useMemo(() => dayTrack(date), [date])

@@ -1,4 +1,5 @@
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -321,6 +322,20 @@ describe('App', () => {
     expect(screen.getByLabelText('Hora del día')).toHaveValue('840')
     expect(screen.queryByRole('button', { name: /Volver a ahora/ })).toBeNull()
     expect(container.querySelector('.time-marker--sunrise')).not.toBeNull()
+  })
+
+  it('catches up with the clock when the page comes back into view', async () => {
+    stubFetch(Response.json(sampleFile))
+    render(<App />)
+    await listedNames()
+    expect(screen.getByLabelText('Hora del día')).toHaveValue('840')
+
+    // Hours in the background, where the minute timer doesn't run.
+    vi.setSystemTime(new Date('2026-12-21T15:30:00Z'))
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'))
+    })
+    expect(screen.getByLabelText('Hora del día')).toHaveValue('990')
   })
 
   it('turns the whole app dark at night', async () => {
