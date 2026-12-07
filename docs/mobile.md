@@ -102,6 +102,7 @@ What makes the apps behave like apps rather than a web page:
 - **Portrait only on phones.** In landscape a phone leaves about 170 pt between the header and the time bar, too little for the map and the card. `UISupportedInterfaceOrientations` allows only portrait on iPhone (iPad keeps all four), and the Android activity sets `screenOrientation="portrait"`, which Android 16 ignores on large screens. The website still rotates.
 - **No text selection.** A long press doesn't select text or show Copy / Look Up: `main.tsx` adds `native-app` to `<html>` in the apps, and `styles/base.css` turns selection off except in fields.
 - **The search field** has autocorrect, autocapitalisation and spellcheck off on every platform. iOS used to turn "meson" into "Rain", and left its suggestion bubble over the map after the menu closed.
+- **The keyboard** shrinks the WebView instead of covering the page (`@capacitor/keyboard`, `resize: native` in `capacitor.config.ts`), so a panel at the bottom (adding a bar, the card's price) stays above it. The WebView's own scroll is off on iOS (`ios.scrollEnabled: false`): the layout fills the screen and its lists scroll inside, and with it on, iOS scrolled the whole page up for the keyboard and left it there. `web/src/native/keyboard.ts` keeps iOS's ✓ bar above the keyboard, which the plugin hides by default, because the price field's decimal pad has no return key.
 - **Links** (the credits, "Privacidad") open in the system browser, with the platform's way back to the app.
 
 ## Location
