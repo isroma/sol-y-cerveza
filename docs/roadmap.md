@@ -39,7 +39,7 @@ The sun/shade answer is only as good as the terrace pin: a pin a few metres off 
 - **Visitor sun reports:** "Ahora mismo da el sol", served on consensus of 3 networks and accepted in the admin (#364; [ADR-0012](adr/0012-sun-reports.md)), and **shade reports** checked against measured sunshine (#527; [ADR-0014](adr/0014-shade-reports.md)). A sun report under a deciduous tree corrects the whole crown (#535; [ADR-0015](adr/0015-sun-reports-span-deciduous-crowns.md)).
 - **Anonymous usage counters** (#485; [ADR-0013](adr/0013-anonymous-usage-counters.md)).
 - **LiDAR buildings and tree crowns on the map**, with the shadows cast from them on the GPU instead of the basemap's building heights (#396), with landmarks and bridges modelled by hand (#437, #439), and walls facing away from the sun drawn in shade (#570).
-- **iOS and Android apps resumed** (2026-12-07): mobile CI on PRs again (#591), API access from the apps (#592), safe areas and a themed status bar (#593), a brand-cream splash on Android 12+ (#594), and the locate button through the native location permission (#595). They run in the simulator and emulator; they are not in the stores ([mobile](mobile.md)).
+- **iOS and Android apps resumed** (2026-12-07): mobile CI on PRs again (#591), API access from the apps (#592), safe areas and a themed status bar (#593), a brand-cream splash on Android 12+ (#594), and the locate button through the native location permission (#595). Then an end-to-end test pass on both: Android's back button, portrait on phones and no text selection (#599), the iOS keyboard (#601), live data from the site including the LiDAR files (#603), and "now" catching up after the background (#605). A suggestion sent from the iOS app passed Turnstile and reached the API. They run in the simulator and emulator; they are not in the stores ([mobile](mobile.md)).
 - **Badges at the bar**, with the sun still computed at the terrace (#561), and names from zoom 16 on phones (#560).
 
 ## Open
@@ -49,7 +49,7 @@ The open issues are the list: [issues](https://github.com/isroma/sol-y-cerveza/i
 - **Proposals trial:** `python -m solycerveza.proposals --evaluate` has not been run; it needs the owner's machine (caches, network, API key). No proposer kind has a measured threshold yet ([ADR-0008](adr/0008-machine-venue-proposals.md)).
 - **On-site checks:** no terrace position is verified on site yet; the sun answer is only as good as the pin.
 - **The card's sun box always on two lines**, so the card doesn't jump at night (#555).
-- **Mobile:** check that a suggestion from the iOS app passes Turnstile. It loads from `capacitor://localhost`, and the widget allows `localhost`, but only Android has been seen to load the challenge. Then the store release, which needs the owner's Apple Developer and Google Play accounts ([mobile](mobile.md#out-of-scope-for-now)).
+- **Mobile store release:** needs the owner's Apple Developer and Google Play accounts, release signing in CI, and store listings ([mobile](mobile.md#out-of-scope-for-now)).
 - **Research:** building shadows on walls and roofs (#566), a time bar that gives the next hours more room (#394), and the 3rd-coverage LiDAR once Extremadura publishes it (#446).
 
 ## Decided and parked
