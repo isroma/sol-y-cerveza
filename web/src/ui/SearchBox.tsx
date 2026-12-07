@@ -11,6 +11,11 @@ export function SearchBox({ value, onChange }: Props) {
         type="search"
         placeholder="Buscar bar o terraza…"
         aria-label="Buscar bar o terraza"
+        // Venue names, not prose: iOS would "correct" them ("meson" to "Rain").
+        autoComplete="off"
+        autoCorrect="off"
+        autoCapitalize="off"
+        spellCheck={false}
         value={value}
         onChange={(event) => {
           onChange(event.target.value)

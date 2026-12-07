@@ -4,6 +4,7 @@ import { BADAJOZ_BBOX } from '../data/geo.ts'
 import { track } from '../telemetry.ts'
 import { CategoryIcon } from '../ui/CategoryIcon.tsx'
 import { pitchForZoom } from './camera.ts'
+import { useBackButton } from '../native/backButton.ts'
 import { canLocate, watchLocation, type Fix } from '../native/location.ts'
 import { CATEGORY_LABELS, LEAF_OFF_INFO } from '../ui/categoryStyle.ts'
 import {
@@ -36,6 +37,8 @@ export function MapControls({
 }: Props) {
   const [cityOpen, setCityOpen] = useState(false)
   const [infoOpen, setInfoOpen] = useState(false)
+  useBackButton(cityOpen, () => setCityOpen(false))
+  useBackButton(infoOpen, () => setInfoOpen(false))
   const [locateError, setLocateError] = useState<string | null>(null)
   const userMarker = useRef<Marker | null>(null)
   const [bearing, setBearing] = useState(0)

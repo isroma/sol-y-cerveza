@@ -94,6 +94,16 @@ The app's day and night themes follow the sun, not the device's dark mode, so `w
 
 To check both paths locally there are two emulators: an Android 36 image (WebView 133, padded) and an Android 37 image (WebView 145, edge to edge).
 
+## App behaviour
+
+What makes the apps behave like apps rather than a web page:
+
+- **Android's back button** closes what's on top first: the card's back, then the card, the menu, the info panel, the city menu, the move or add picker and the tour, the latest opened first. With nothing open it leaves the app. `web/src/native/backButton.ts` keeps the stack: a component calls `useBackButton(open, close)`, and `@capacitor/app` (loaded only in the apps) delivers the button. Without that listener Capacitor closes the app at once, whatever is open. Anything new that opens over the map should call `useBackButton` too.
+- **Portrait only on phones.** In landscape a phone leaves about 170 pt between the header and the time bar, too little for the map and the card. `UISupportedInterfaceOrientations` allows only portrait on iPhone (iPad keeps all four), and the Android activity sets `screenOrientation="portrait"`, which Android 16 ignores on large screens. The website still rotates.
+- **No text selection.** A long press doesn't select text or show Copy / Look Up: `main.tsx` adds `native-app` to `<html>` in the apps, and `styles/base.css` turns selection off except in fields.
+- **The search field** has autocorrect, autocapitalisation and spellcheck off on every platform. iOS used to turn "meson" into "Rain", and left its suggestion bubble over the map after the menu closed.
+- **Links** (the credits, "Privacidad") open in the system browser, with the platform's way back to the app.
+
 ## Location
 
 The map's locate button follows the device through `web/src/native/location.ts`: `navigator.geolocation` on the website, and the native `@capacitor/geolocation` plugin in the apps, loaded only there. Through the WebView, iOS would ask twice, once for the app and once more for "localhost". The plugin asks once, with the system prompt.

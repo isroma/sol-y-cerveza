@@ -27,6 +27,19 @@ body,
   margin: 0;
 }
 
+/* In the iOS and Android apps (main.tsx): no text selection or Copy / Look Up
+   menu on a long press, as in a native app. Fields stay editable. */
+.native-app body {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.native-app :is(input, textarea) {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .muted {
   color: var(--muted);
 }

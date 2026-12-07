@@ -23,6 +23,7 @@ import {
 import { ReportPicker } from './reports/ReportPicker.tsx'
 import * as telemetry from './telemetry.ts'
 import { mixHex, nightDepth } from './map/night.ts'
+import { useBackButton } from './native/backButton.ts'
 import { setSystemBarsForTheme } from './native/systemBars.ts'
 import { dayTrack, stepIndex, sunTimes } from './sun/dayTrack.ts'
 import { isLeafOff } from './sun/leafOff.ts'
@@ -314,6 +315,12 @@ export function App() {
     return () => clearTimeout(timer)
   }, [ready, linked.venue])
   const closeTour = useCallback(() => setTour(false), [])
+
+  // Android's back button closes these, the latest opened first.
+  useBackButton(selectedId !== null, () => setSelectedId(null))
+  useBackButton(picking !== null, stopPicking)
+  useBackButton(menuOpen, () => setMenuOpen(false))
+  useBackButton(tour, closeTour)
   const tourSteps = useMemo<TourStep[]>(
     () => [
       {
