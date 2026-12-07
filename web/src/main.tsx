@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import './index.css'
+import { listenForBackButton } from './native/backButton.ts'
+import { isNativeApp } from './native/systemBars.ts'
 import { registerServiceWorker } from './registerServiceWorker.ts'
 import { startTelemetry } from './telemetry.ts'
 
@@ -18,3 +20,9 @@ createRoot(root).render(
 )
 
 registerServiceWorker()
+
+// In the iOS and Android apps: app-like touch (styles/base.css) and Android's back button.
+if (isNativeApp()) {
+  document.documentElement.classList.add('native-app')
+  listenForBackButton().catch(() => {})
+}

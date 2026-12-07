@@ -6,6 +6,7 @@ import { KIND_LABELS, sunBox, VISITORS_NOTE } from '../ui/categoryStyle.ts'
 import { SunDay } from './SunDay.tsx'
 import { PriceSection } from '../prices/PriceSection.tsx'
 import { useCanSend, useOwner } from '../prices/owner.ts'
+import { useBackButton } from '../native/backButton.ts'
 import { emptyDraft, useDraft } from '../reports/draft.ts'
 import { SuggestChange } from '../reports/SuggestChange.tsx'
 import { track } from '../telemetry.ts'
@@ -153,6 +154,8 @@ export function PinCard({ status, minutes }: Props) {
       setTurn('in')
     }, FLIP_HALF_MS)
   }
+  // Android's back button turns the back round before it closes the card.
+  useBackButton(showBack, () => flipTo(null))
   // The day strip shows whenever the terrace has a sun timeline.
   const bar = status.timeline !== null
 
