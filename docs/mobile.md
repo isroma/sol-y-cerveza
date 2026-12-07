@@ -16,6 +16,27 @@ Requirements for Capacitor 8:
 - iOS: macOS with Xcode 26.0 or newer, plus an iOS Simulator runtime (Xcode > Settings > Components). The iOS project uses Swift Package Manager, so CocoaPods is not needed.
 - Android: Android Studio 2025.2.1 (Otter) or newer, which ships the JDK 21 that Capacitor 8 needs, and an Android SDK with API 36. To build from the command line, set `ANDROID_HOME` (usually `~/Library/Android/sdk` on macOS) and `JAVA_HOME` to a JDK 21.
 
+### Android without Android Studio
+
+The owner's Mac builds and runs the Android app from the terminal only (set up 2026-12-07):
+
+```sh
+brew install openjdk@21                      # keg-only: the default java is unchanged
+brew install --cask android-commandlinetools
+export JAVA_HOME=/opt/homebrew/opt/openjdk@21 ANDROID_HOME=$HOME/Library/Android/sdk
+yes | sdkmanager --sdk_root=$ANDROID_HOME --licenses
+sdkmanager --sdk_root=$ANDROID_HOME platform-tools "platforms;android-36" "build-tools;36.0.0" emulator \
+  "system-images;android-36;google_apis;arm64-v8a" "system-images;android-37.0;google_apis;arm64-v8a" "cmdline-tools;latest"
+avdmanager create avd -n syc_pixel   -k "system-images;android-36;google_apis;arm64-v8a"   -d pixel_8
+avdmanager create avd -n syc_pixel37 -k "system-images;android-37.0;google_apis;arm64-v8a" -d pixel_8
+```
+
+`syc_pixel` (Android 36) ships System WebView 133, which Capacitor pads below the system bars. `syc_pixel37` (Android 37) ships WebView 145, which draws edge to edge, as current phones do ([Status bar and safe areas](#status-bar-and-safe-areas)). Neither image has the Play Store, so their WebView never updates.
+
+Run the emulator headless with `-gpu swangle_indirect` (SwiftShader through ANGLE): `$ANDROID_HOME/emulator/emulator -avd syc_pixel37 -no-window -no-audio -gpu swangle_indirect`. With `-gpu swiftshader_indirect` the map froze on Android 37, and with `-gpu host` the WebView's GPU process crashed (`Chrome runs only on top of OpenGL ES`). Both are emulator problems, not the app's. Right after boot the emulator may have no network for a few seconds, and the map shows "No se ha podido cargar el mapa" until you relaunch the app.
+
+The same Mac also builds another project's iOS game. This project uses its own simulator, "SyC iPhone" (`xcrun simctl create "SyC iPhone" com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro com.apple.CoreSimulator.SimRuntime.iOS-26-5`), and keeps its DerivedData in `web/ios/App/build/` (gitignored).
+
 ## Everyday commands
 
 Run them from `web/`:
@@ -34,6 +55,25 @@ To run the app:
 
 - iOS Simulator: in Xcode, pick the `App` scheme and a simulator, then Run. Or, from the terminal, `npx cap run ios` and choose a simulator.
 - Android emulator: create a virtual device in Android Studio (Device Manager), then Run. Or `npx cap run android` and choose the emulator.
+
+Or, entirely from the terminal (what agents do):
+
+```sh
+# Build with the API features on, as CI builds the site (build-pages.yml):
+VITE_PRICES_API=https://sol-y-cerveza-api.solycerveza.workers.dev VITE_TURNSTILE_SITE_KEY=0x4AAAAAAGPhSihcHDHipx55 npm run build
+npx cap sync
+# iOS
+(cd ios/App && xcodebuild build -project App.xcodeproj -scheme App -configuration Debug \
+  -destination 'platform=iOS Simulator,name=SyC iPhone' -derivedDataPath build CODE_SIGNING_ALLOWED=NO)
+xcrun simctl install "SyC iPhone" ios/App/build/Build/Products/Debug-iphonesimulator/App.app
+xcrun simctl launch "SyC iPhone" io.github.isroma.solycerveza
+# Android
+(cd android && ./gradlew assembleDebug)
+adb install -r android/app/build/outputs/apk/debug/app-debug.apk
+adb shell am start -n io.github.isroma.solycerveza/.MainActivity
+```
+
+Without `VITE_PRICES_API` and `VITE_TURNSTILE_SITE_KEY` the apps show only the prices in `terraces.json`, and no suggestion forms. The apps call the live API from `capacitor://localhost` (iOS) and `https://localhost` (Android), which `ALLOWED_ORIGINS` in `api/wrangler.toml` allows. JavaScript console messages show in `adb logcat` under `Capacitor/Console` on Android, and in Xcode's console on iOS.
 
 Live reload against the Vite dev server is possible (`server.url` in the Capacitor config), but it is not set up yet.
 
