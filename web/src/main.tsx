@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 import './index.css'
 import { listenForBackButton } from './native/backButton.ts'
+import { keepKeyboardDoneButton } from './native/keyboard.ts'
 import { isNativeApp } from './native/systemBars.ts'
 import { registerServiceWorker } from './registerServiceWorker.ts'
 import { startTelemetry } from './telemetry.ts'
@@ -25,4 +26,5 @@ registerServiceWorker()
 if (isNativeApp()) {
   document.documentElement.classList.add('native-app')
   listenForBackButton().catch(() => {})
+  keepKeyboardDoneButton().catch(() => {})
 }
