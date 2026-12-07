@@ -1,3 +1,4 @@
+import { dataUrl } from '../data/dataUrl.ts'
 import type {
   CustomLayerInterface,
   CustomRenderMethodInput,
@@ -18,7 +19,7 @@ import { prismFrame, type PrismFrame } from './prismGeometry.ts'
  * Written by the pipeline (bridges.py) and deployed from the height-tiles
  * branch, like buildings.json.
  */
-export const BRIDGE_MESH_URL = './data/bridge-mesh.json'
+export const BRIDGE_MESH_URL = dataUrl('bridge-mesh.json')
 
 const MeshFile = z.object({
   v: z.literal(1),

@@ -14,6 +14,7 @@ import {
   TERRACE_COUNT,
   terracesFile,
 } from './fixtures.ts'
+import { LIVE_DATA_BASE } from '../src/data/dataUrl.ts'
 
 /** scripts/sw-test-server.mjs, started by playwright.config.ts. */
 const ORIGIN = 'http://localhost:5299'
@@ -45,7 +46,7 @@ const test = base.extend<{ errors: string[] }>({
         if (message.type() === 'error') errors.push(message.text())
       })
       page.on('pageerror', (error) => errors.push(error.message))
-      await context.route('**/*', (route) => {
+      await context.route('**/*', async (route) => {
         const url = new URL(route.request().url())
         if (url.pathname.endsWith('/styles/liberty'))
           return route.fulfill({
@@ -59,6 +60,20 @@ const test = base.extend<{ errors: string[] }>({
             body: '',
           })
         if (url.hostname === 'localhost') return route.continue()
+        // The apps read data/ from the live site (src/data/dataUrl.ts):
+        // serve it from the test server, as GitHub Pages would.
+        if (url.href.startsWith(LIVE_DATA_BASE)) {
+          const response = await route.fetch({
+            url: `${SITE}data/${url.href.slice(LIVE_DATA_BASE.length)}`,
+          })
+          return route.fulfill({
+            response,
+            headers: {
+              ...response.headers(),
+              'access-control-allow-origin': '*',
+            },
+          })
+        }
         errors.push(`unexpected request: ${url.href}`)
         return route.abort('blockedbyclient')
       })

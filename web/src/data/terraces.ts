@@ -1,11 +1,15 @@
 // zod/mini: the same checks as classic zod at a third of its size in the
 // entry chunk (classic always bundles its JSON Schema converter).
+import { dataUrl } from './dataUrl.ts'
 import * as z from 'zod/mini'
 import { setLeafOffSeen } from '../sun/leafOff.ts'
 import { BRANDS, ITEMS } from './prices.ts'
 
 /** Relative, so it resolves under /sol-y-cerveza/ on GitHub Pages and inside Capacitor. */
-export const TERRACES_URL = './data/terraces.json'
+export const TERRACES_URL = dataUrl('terraces.json')
+
+/** The copy built into the app, for when the live one can't load (offline). */
+const BUNDLED_TERRACES_URL = './data/terraces.json'
 
 export const HORIZON_BINS = 360
 
@@ -143,12 +147,25 @@ export function parseTerracesFile(json: unknown): LoadedTerraces {
   }
 }
 
-export async function loadTerraces(): Promise<LoadedTerraces> {
-  const response = await fetch(TERRACES_URL)
+async function fetchTerraces(url: string): Promise<LoadedTerraces> {
+  const response = await fetch(url)
   if (!response.ok) {
-    throw new Error(`Failed to load ${TERRACES_URL}: HTTP ${response.status}`)
+    throw new Error(`Failed to load ${url}: HTTP ${response.status}`)
   }
-  const loaded = parseTerracesFile(await response.json())
+  return parseTerracesFile(await response.json())
+}
+
+/**
+ * The published terraces: the site's own on the web; in the apps the live
+ * site's, else (offline, or a bad file) the copy built into the app.
+ */
+export async function loadTerraces(): Promise<LoadedTerraces> {
+  const loaded =
+    TERRACES_URL === BUNDLED_TERRACES_URL
+      ? await fetchTerraces(TERRACES_URL)
+      : await fetchTerraces(TERRACES_URL).catch(() =>
+          fetchTerraces(BUNDLED_TERRACES_URL),
+        )
   setLeafOffSeen(loaded.file)
   return loaded
 }

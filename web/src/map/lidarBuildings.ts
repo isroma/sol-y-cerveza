@@ -1,3 +1,4 @@
+import { dataUrl } from '../data/dataUrl.ts'
 import type {
   FillExtrusionLayerSpecification,
   Map as MapLibreMap,
@@ -12,7 +13,7 @@ export const LIDAR_ROOFS = 'lidar-buildings-roof'
  * Deployed from the height-tiles branch; in dev, written by the pipeline
  * (buildings.py). A compact format, decoded by extrusionCodec.ts.
  */
-export const BUILDINGS_URL = './data/buildings.json'
+export const BUILDINGS_URL = dataUrl('buildings.json')
 /** The basemap layers these replace: its 3D buildings start at this zoom. */
 export const BASEMAP_BUILDINGS = ['building-3d', 'building-roof'] as const
 const BUILDINGS_ZOOM = 14
