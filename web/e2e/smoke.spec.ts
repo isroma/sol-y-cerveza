@@ -13,6 +13,8 @@ import {
 type MapHandle = {
   getZoom(): number
   getBearing(): number
+  getPitch(): number
+  getCenter(): { lng: number; lat: number }
   jumpTo(options: {
     bearing?: number
     zoom?: number
@@ -306,6 +308,72 @@ test('the location dot follows you once located', async ({ page, context }) => {
     .toBeLessThan((before?.y ?? 0) - 20)
   await expect(dot).toHaveCount(1)
   expect(await page.locator('.map-toast').count()).toBe(0)
+})
+
+/** Where the camera settled: zoom, pitch and centre. */
+async function settledCamera(page: Page) {
+  await page.waitForFunction(() => window.__map?.isMoving() === false)
+  return page.evaluate(() => {
+    const map = window.__map
+    const center = map?.getCenter()
+    return {
+      zoom: map?.getZoom() ?? NaN,
+      pitch: map?.getPitch() ?? NaN,
+      lon: center?.lng ?? NaN,
+      lat: center?.lat ?? NaN,
+    }
+  })
+}
+
+test('opens on you in 3D when location is already allowed', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 38.8806, longitude: -6.9706 })
+  await openApp(page)
+  await expect(page.locator('.user-dot')).toHaveCount(1)
+  await expect
+    .poll(async () => (await settledCamera(page)).zoom)
+    .toBeCloseTo(16, 1)
+  const camera = await settledCamera(page)
+  expect(camera.pitch).toBeGreaterThan(50)
+  expect(camera.lat).toBeCloseTo(38.8806, 3)
+  expect(camera.lon).toBeCloseTo(-6.9706, 3)
+  expect(await page.locator('.map-toast').count()).toBe(0)
+})
+
+test('opens on the city without asking for location', async ({ page }) => {
+  await openApp(page)
+  // Give a fix time to arrive: none may, as nothing was allowed.
+  await page.waitForTimeout(1000)
+  expect(await settledZoom(page)).toBeCloseTo(13.8, 1)
+  await expect(page.locator('.user-dot')).toHaveCount(0)
+})
+
+test('opens on the city when you are outside Badajoz', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 40.4168, longitude: -3.7038 })
+  await openApp(page)
+  await page.waitForTimeout(1000)
+  expect(await settledZoom(page)).toBeCloseTo(13.8, 1)
+  // Only the button says you are outside Badajoz.
+  expect(await page.locator('.map-toast').count()).toBe(0)
+})
+
+test('a shared venue wins over your location', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 38.85, longitude: -7.0 })
+  await page.goto('./?v=test:0')
+  await expect(page.locator('.pin-card')).toContainText('Bar Sol Uno', {
+    timeout: 15_000,
+  })
+  await page.waitForTimeout(1000)
+  const camera = await settledCamera(page)
+  expect(camera.lat).toBeGreaterThan(38.87)
 })
 
 test('the basemap credits sit in the legend info panel', async ({ page }) => {

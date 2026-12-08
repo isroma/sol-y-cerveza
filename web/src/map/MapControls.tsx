@@ -1,11 +1,8 @@
-import { Marker, type Map as MapLibreMap } from 'maplibre-gl'
-import { useEffect, useRef, useState, type RefObject } from 'react'
-import { BADAJOZ_BBOX } from '../data/geo.ts'
-import { track } from '../telemetry.ts'
+import type { Map as MapLibreMap } from 'maplibre-gl'
+import { useEffect, useState, type RefObject } from 'react'
 import { CategoryIcon } from '../ui/CategoryIcon.tsx'
 import { pitchForZoom } from './camera.ts'
 import { useBackButton } from '../native/backButton.ts'
-import { canLocate, watchLocation, type Fix } from '../native/location.ts'
 import { CATEGORY_LABELS, LEAF_OFF_INFO } from '../ui/categoryStyle.ts'
 import {
   ChevronDownIcon,
@@ -17,6 +14,7 @@ import {
   PinIcon,
   PlusIcon,
 } from '../ui/icons.tsx'
+import { useLocate } from './useLocate.ts'
 
 /** What the app stores and sends, in the README; kept out of the UI on purpose (owner, 2026-11-26). */
 export const PRIVACY_URL = 'https://github.com/isroma/sol-y-cerveza#privacy'
@@ -27,6 +25,8 @@ type Props = {
   attribution: readonly string[]
   /** The data has leaf-off horizons (ADR-0007): explain the winter rule. */
   leafOffTrees: boolean
+  /** Open on the visitor when location is already allowed (useLocate). */
+  startOnUser: boolean
 }
 
 export function MapControls({
@@ -34,15 +34,73 @@ export function MapControls({
   ready,
   attribution,
   leafOffTrees,
+  startOnUser,
 }: Props) {
-  const [cityOpen, setCityOpen] = useState(false)
-  const [infoOpen, setInfoOpen] = useState(false)
-  useBackButton(cityOpen, () => setCityOpen(false))
-  useBackButton(infoOpen, () => setInfoOpen(false))
-  const [locateError, setLocateError] = useState<string | null>(null)
-  const userMarker = useRef<Marker | null>(null)
-  const [bearing, setBearing] = useState(0)
+  const { locate, error, clearError } = useLocate({
+    mapRef,
+    ready,
+    startOnUser,
+  })
+  return (
+    <>
+      <CityPicker />
+      <MapButtons mapRef={mapRef} ready={ready} onLocate={locate} />
+      {error && (
+        <p className="map-toast" role="status">
+          {error}
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Cerrar"
+            onClick={clearError}
+          >
+            <CloseIcon size={14} />
+          </button>
+        </p>
+      )}
+      <Legend attribution={attribution} leafOffTrees={leafOffTrees} />
+    </>
+  )
+}
 
+function CityPicker() {
+  const [open, setOpen] = useState(false)
+  useBackButton(open, () => setOpen(false))
+  return (
+    <div className="map-city">
+      <button
+        type="button"
+        className="map-pill"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <PinIcon size={20} />
+        Badajoz
+        <ChevronDownIcon size={18} />
+      </button>
+      {open && (
+        <ul className="map-menu" role="menu">
+          <li role="menuitemradio" aria-checked="true">
+            Badajoz
+          </li>
+          <li role="menuitem" aria-disabled="true" className="muted">
+            Más ciudades próximamente
+          </li>
+        </ul>
+      )}
+    </div>
+  )
+}
+
+type ButtonsProps = {
+  mapRef: RefObject<MapLibreMap | null>
+  ready: boolean
+  onLocate: () => void
+}
+
+function MapButtons({ mapRef, ready, onLocate }: ButtonsProps) {
+  const [bearing, setBearing] = useState(0)
   const map = () => (ready ? mapRef.current : null)
 
   // The compass needle follows the map's rotation.
@@ -67,224 +125,117 @@ export function MapControls({
     m.easeTo({ zoom, pitch: pitchForZoom(zoom), duration: 400 })
   }
 
-  // The last fix, and the watch that keeps the dot following you.
-  const lastFix = useRef<Fix | null>(null)
-  const stopWatch = useRef<(() => void) | null>(null)
-
-  const stopWatching = () => {
-    stopWatch.current?.()
-    stopWatch.current = null
-  }
-
-  useEffect(() => stopWatching, [])
-
-  const flyToUser = ([lon, lat]: Fix) => {
-    const m = map()
-    if (!m) return
-    const inside =
-      lat > BADAJOZ_BBOX.south &&
-      lat < BADAJOZ_BBOX.north &&
-      lon > BADAJOZ_BBOX.west &&
-      lon < BADAJOZ_BBOX.east
-    if (inside)
-      m.flyTo({
-        center: [lon, lat],
-        zoom: 17,
-        pitch: pitchForZoom(17),
-        duration: 1200,
-      })
-    else
-      setLocateError(
-        'Estás fuera de Badajoz: de momento solo cubrimos Badajoz.',
-      )
-  }
-
-  // The first tap starts following you; later taps centre the map on the dot.
-  const locate = () => {
-    track('locate')
-    setLocateError(null)
-    if (!canLocate()) {
-      setLocateError('Tu navegador no permite localizarte.')
-      return
-    }
-    if (stopWatch.current !== null) {
-      if (lastFix.current) flyToUser(lastFix.current)
-      return
-    }
-    stopWatch.current = watchLocation({
-      onFix: (fix) => {
-        const m = map()
-        if (!m) return
-        const first = lastFix.current === null
-        lastFix.current = fix
-        if (!userMarker.current) {
-          const el = document.createElement('div')
-          el.className = 'user-dot'
-          userMarker.current = new Marker({ element: el })
-        }
-        userMarker.current.setLngLat(fix).addTo(m)
-        if (first) flyToUser(fix)
-      },
-      onError: (denied) => {
-        // A lost signal while following keeps the last dot; anything else
-        // stops, so the next tap asks again.
-        if (lastFix.current && !denied) return
-        stopWatching()
-        lastFix.current = null
-        userMarker.current?.remove()
-        userMarker.current = null
-        setLocateError('No hemos podido obtener tu ubicación.')
-      },
-    })
-  }
-
   return (
-    <>
-      <div className="map-city">
-        <button
-          type="button"
-          className="map-pill"
-          aria-haspopup="menu"
-          aria-expanded={cityOpen}
-          onClick={() => setCityOpen(!cityOpen)}
-        >
-          <PinIcon size={20} />
-          Badajoz
-          <ChevronDownIcon size={18} />
+    <div className="map-buttons">
+      <button
+        type="button"
+        className="map-round"
+        aria-label="Mi ubicación"
+        onClick={onLocate}
+      >
+        <LocateIcon size={20} />
+      </button>
+      <button
+        type="button"
+        className="map-round"
+        aria-label="Orientar al norte"
+        title="Orientar al norte"
+        onClick={faceNorth}
+      >
+        <CompassIcon
+          size={22}
+          className="compass-needle"
+          style={{ rotate: `${-bearing}deg` }}
+        />
+      </button>
+      <div className="map-zoom">
+        <button type="button" aria-label="Acercar" onClick={() => zoomBy(1)}>
+          <PlusIcon size={20} />
         </button>
-        {cityOpen && (
-          <ul className="map-menu" role="menu">
-            <li role="menuitemradio" aria-checked="true">
-              Badajoz
-            </li>
-            <li role="menuitem" aria-disabled="true" className="muted">
-              Más ciudades próximamente
-            </li>
-          </ul>
-        )}
+        <button type="button" aria-label="Alejar" onClick={() => zoomBy(-1)}>
+          <MinusIcon size={20} />
+        </button>
       </div>
+    </div>
+  )
+}
 
-      <div className="map-buttons">
+type LegendProps = { attribution: readonly string[]; leafOffTrees: boolean }
+
+function Legend({ attribution, leafOffTrees }: LegendProps) {
+  const [infoOpen, setInfoOpen] = useState(false)
+  useBackButton(infoOpen, () => setInfoOpen(false))
+  return (
+    <div className="map-bottom">
+      <aside className="map-legend" aria-label="Leyenda">
+        <ul>
+          {(['sun', 'soon', 'nosun'] as const).map((category) => (
+            <li key={category}>
+              <CategoryIcon category={category} size={22} />
+              {CATEGORY_LABELS[category]}
+            </li>
+          ))}
+          <li>
+            <span className="legend-dot" aria-hidden="true" />
+            {CATEGORY_LABELS.unknown}
+          </li>
+        </ul>
         <button
           type="button"
-          className="map-round"
-          aria-label="Mi ubicación"
-          onClick={locate}
+          className="icon-button legend-info"
+          aria-label="Información sobre los datos"
+          aria-expanded={infoOpen}
+          onClick={() => setInfoOpen(!infoOpen)}
         >
-          <LocateIcon size={20} />
+          <InfoIcon size={20} />
         </button>
-        <button
-          type="button"
-          className="map-round"
-          aria-label="Orientar al norte"
-          title="Orientar al norte"
-          onClick={faceNorth}
-        >
-          <CompassIcon
-            size={22}
-            className="compass-needle"
-            style={{ rotate: `${-bearing}deg` }}
-          />
-        </button>
-        <div className="map-zoom">
-          <button type="button" aria-label="Acercar" onClick={() => zoomBy(1)}>
-            <PlusIcon size={20} />
-          </button>
-          <button type="button" aria-label="Alejar" onClick={() => zoomBy(-1)}>
-            <MinusIcon size={20} />
-          </button>
-        </div>
-      </div>
-
-      {locateError && (
-        <p className="map-toast" role="status">
-          {locateError}
-          <button
-            type="button"
-            className="icon-button"
-            aria-label="Cerrar"
-            onClick={() => setLocateError(null)}
-          >
-            <CloseIcon size={14} />
-          </button>
-        </p>
-      )}
-
-      <div className="map-bottom">
-        <aside className="map-legend" aria-label="Leyenda">
-          <ul>
-            {(['sun', 'soon', 'nosun'] as const).map((category) => (
-              <li key={category}>
-                <CategoryIcon category={category} size={22} />
-                {CATEGORY_LABELS[category]}
+        {infoOpen && (
+          <div className="map-info" role="dialog" aria-label="Sobre los datos">
+            <h3>Sobre los datos</h3>
+            <p>
+              Sol y sombra calculados con la posición del sol y el relieve de
+              edificios y árboles (LiDAR del PNOA).
+              {leafOffTrees && ` ${LEAF_OFF_INFO}`} Puede haber errores: si ves
+              alguno, usa «Sugerir un cambio» en la ficha del bar.
+            </p>
+            <ul className="map-info-sources">
+              <li>
+                Mapa base:{' '}
+                <a
+                  href="https://openfreemap.org"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  OpenFreeMap
+                </a>{' '}
+                <a
+                  href="https://www.openmaptiles.org/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  © OpenMapTiles
+                </a>
+                , datos de{' '}
+                <a
+                  href="https://www.openstreetmap.org/copyright"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  OpenStreetMap
+                </a>
               </li>
-            ))}
-            <li>
-              <span className="legend-dot" aria-hidden="true" />
-              {CATEGORY_LABELS.unknown}
-            </li>
-          </ul>
-          <button
-            type="button"
-            className="icon-button legend-info"
-            aria-label="Información sobre los datos"
-            aria-expanded={infoOpen}
-            onClick={() => setInfoOpen(!infoOpen)}
-          >
-            <InfoIcon size={20} />
-          </button>
-          {infoOpen && (
-            <div
-              className="map-info"
-              role="dialog"
-              aria-label="Sobre los datos"
-            >
-              <h3>Sobre los datos</h3>
-              <p>
-                Sol y sombra calculados con la posición del sol y el relieve de
-                edificios y árboles (LiDAR del PNOA).
-                {leafOffTrees && ` ${LEAF_OFF_INFO}`} Puede haber errores: si
-                ves alguno, usa «Sugerir un cambio» en la ficha del bar.
-              </p>
-              <ul className="map-info-sources">
-                <li>
-                  Mapa base:{' '}
-                  <a
-                    href="https://openfreemap.org"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    OpenFreeMap
-                  </a>{' '}
-                  <a
-                    href="https://www.openmaptiles.org/"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    © OpenMapTiles
-                  </a>
-                  , datos de{' '}
-                  <a
-                    href="https://www.openstreetmap.org/copyright"
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    OpenStreetMap
-                  </a>
-                </li>
-                {attribution.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-                <li>
-                  <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-                    Privacidad
-                  </a>
-                </li>
-              </ul>
-            </div>
-          )}
-        </aside>
-      </div>
-    </>
+              {attribution.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+              <li>
+                <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
+                  Privacidad
+                </a>
+              </li>
+            </ul>
+          </div>
+        )}
+      </aside>
+    </div>
   )
 }
