@@ -13,10 +13,13 @@ vi.mock('@capacitor/geolocation', () => ({
       return Promise.resolve('watch-1')
     },
     clearWatch,
+    checkPermissions: () => Promise.resolve(nativePermissions),
   },
 }))
+let nativePermissions = { location: 'prompt', coarseLocation: 'prompt' }
 
-const { canLocate, watchLocation } = await import('./location.ts')
+const { canLocate, locationGranted, watchLocation } =
+  await import('./location.ts')
 
 const handlers = () => ({ onFix: vi.fn(), onError: vi.fn() })
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -91,5 +94,52 @@ describe('watchLocation in the apps', () => {
     stop()
     await flush()
     expect(clearWatch).toHaveBeenCalledWith({ id: 'watch-1' })
+  })
+})
+
+describe('locationGranted', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const website = (state: string | null) => {
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('navigator', {
+      geolocation: {},
+      ...(state === null
+        ? {}
+        : { permissions: { query: () => Promise.resolve({ state }) } }),
+    })
+  }
+
+  it('on the website, is true only once the visitor allowed it', async () => {
+    website('granted')
+    expect(await locationGranted()).toBe(true)
+    website('prompt')
+    expect(await locationGranted()).toBe(false)
+    website('denied')
+    expect(await locationGranted()).toBe(false)
+  })
+
+  it('is false without the Permissions API, never asking', async () => {
+    website(null)
+    expect(await locationGranted()).toBe(false)
+  })
+
+  it('is false when the query fails', async () => {
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('navigator', {
+      geolocation: {},
+      permissions: { query: () => Promise.reject(new TypeError('name')) },
+    })
+    expect(await locationGranted()).toBe(false)
+  })
+
+  it('in the apps, reads the plugin: precise or approximate', async () => {
+    vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true } })
+    nativePermissions = { location: 'prompt', coarseLocation: 'prompt' }
+    expect(await locationGranted()).toBe(false)
+    nativePermissions = { location: 'denied', coarseLocation: 'granted' }
+    expect(await locationGranted()).toBe(true)
+    nativePermissions = { location: 'granted', coarseLocation: 'granted' }
+    expect(await locationGranted()).toBe(true)
   })
 })

@@ -677,6 +677,9 @@ export function MapView({
         ready={ready}
         attribution={attribution}
         leafOffTrees={leafOffTrees}
+        // Not over a shared venue's card, nor once one is picked or a
+        // report's pin is being placed.
+        startOnUser={selectedId === null && !onCenterChange}
       />
       {cardStatus &&
         createPortal(

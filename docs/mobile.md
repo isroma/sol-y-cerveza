@@ -107,7 +107,7 @@ What makes the apps behave like apps rather than a web page:
 
 ## Location
 
-The map's locate button follows the device through `web/src/native/location.ts`: `navigator.geolocation` on the website, and the native `@capacitor/geolocation` plugin in the apps, loaded only there. Through the WebView, iOS would ask twice, once for the app and once more for "localhost". The plugin asks once, with the system prompt.
+The map's locate button follows the device through `web/src/native/location.ts`: `navigator.geolocation` on the website, and the native `@capacitor/geolocation` plugin in the apps, loaded only there. Through the WebView, iOS would ask twice, once for the app and once more for "localhost". The plugin asks once, with the system prompt. Once the permission is granted, the map also opens on the visitor when they are in Badajoz (`locationGranted()` reads it with the plugin's `checkPermissions`, never asking; precise or approximate both count).
 
 - iOS: `NSLocationWhenInUseUsageDescription` in `ios/App/App/Info.plist` ("Para centrar el mapa en ti y ver las terrazas cercanas. Tu ubicación no sale del móvil."). Location is only asked for while the app is in use, never in the background.
 - Android: `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` in `AndroidManifest.xml`, with GPS hardware optional. Android asks on the first tap and lets the visitor choose approximate or precise.

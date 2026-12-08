@@ -103,7 +103,6 @@
         "src/admin/useInbox.ts",
         "src/admin/useProbe.ts",
         "src/admin/useReportActions.ts",
-        "src/map/MapControls.tsx",
         "src/map/MapView.tsx",
         "src/map/PinCard.tsx",
         "src/map/SunDay.tsx",

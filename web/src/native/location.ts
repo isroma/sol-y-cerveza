@@ -16,6 +16,26 @@ export function canLocate(): boolean {
   return isNativeApp() || 'geolocation' in navigator
 }
 
+/**
+ * Whether the visitor has already allowed location here, without asking:
+ * the map then opens on them (useLocate). False when unknown, so the
+ * system prompt only ever comes from the locate button.
+ */
+export async function locationGranted(): Promise<boolean> {
+  try {
+    if (isNativeApp()) {
+      const { Geolocation } = await import('@capacitor/geolocation')
+      const { location, coarseLocation } = await Geolocation.checkPermissions()
+      return location === 'granted' || coarseLocation === 'granted'
+    }
+    if (!('geolocation' in navigator) || !navigator.permissions) return false
+    const { state } = await navigator.permissions.query({ name: 'geolocation' })
+    return state === 'granted'
+  } catch {
+    return false
+  }
+}
+
 /** The plugin's errors are plain messages ("Location permission was denied"). */
 function isDenied(error: unknown): boolean {
   const message = error instanceof Error ? error.message : String(error)
