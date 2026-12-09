@@ -9,6 +9,7 @@ import { TURNSTILE_SITE_KEY } from '../apiClient.ts'
 import { useOwner } from '../prices/owner.ts'
 import { Turnstile } from './Turnstile.tsx'
 import { KIND_LABELS } from '../ui/categoryStyle.ts'
+import { BeerIcon, TerraceIcon } from '../ui/icons.tsx'
 import { Toggle } from '../ui/Toggle.tsx'
 import type { Picking } from './picking.ts'
 import {
@@ -152,16 +153,18 @@ export function ReportPicker({ picking, center, onPlace, onClose }: Props) {
   return (
     <>
       {!result && (
+        // The venue's badge, or a parasol for the tables (reports.css).
         <div className="picker-pin" aria-hidden="true">
-          <svg width="36" height="48" viewBox="0 0 36 48">
-            <path
-              d="M18 46C18 46 33 29 33 17A15 15 0 0 0 3 17C3 29 18 46 18 46Z"
-              fill="var(--ink)"
-              stroke="var(--bg)"
-              strokeWidth="3"
-            />
-            <circle cx="18" cy="17" r="5.5" fill="var(--bg)" />
-          </svg>
+          <span className="picker-ground" />
+          <span className="picker-badge">
+            <span>
+              {tables ? (
+                <TerraceIcon size={16} strokeWidth={2} />
+              ) : (
+                <BeerIcon size={16} strokeWidth={2} />
+              )}
+            </span>
+          </span>
         </div>
       )}
       <section
