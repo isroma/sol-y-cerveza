@@ -18,16 +18,18 @@ import {
 import { track } from '../telemetry.ts'
 import { browserStorage } from '../ui/firstVisit.ts'
 import { pitchForZoom } from './camera.ts'
-import { locatedBefore, rememberLocated } from './locatedBefore.ts'
+import {
+  locationHistory,
+  rememberLocated,
+  type LocationHistory,
+} from './locatedBefore.ts'
 
-/** Where the locate button takes you: a few streets around the dot. */
-export const LOCATE_ZOOM = 17
 /**
- * Where the map opens when it already knows where you are: the streets
- * around you, tilted into the 3D view (camera.ts), like a phone map opening
- * on your dot.
+ * Where the map goes when it centres on you, as it opens and from the locate
+ * button: the streets around you, still in the tilted 3D view (3D buildings
+ * are gone by zoom 15, camera.ts). Owner's pick, #615.
  */
-export const START_ZOOM = 16
+export const LOCATE_ZOOM = 15.5
 
 const OUTSIDE = 'Estás fuera de Badajoz: de momento solo cubrimos Badajoz.'
 const NO_FIX = 'No hemos podido obtener tu ubicación.'
@@ -58,8 +60,8 @@ function flyTo(map: MapLibreMap, center: Fix, zoom: number) {
 
 /**
  * The location dot and the camera moves around it: the locate button, and
- * the map opening on you when you are in Badajoz and have allowed location
- * before. A first visit never asks: only the button does (see opensOnUser).
+ * the map opening on you when you are in Badajoz. Opening asks for location
+ * unless the visitor refused it here before (see opensOnUser).
  */
 export function useLocate({ mapRef, ready, startOnUser }: Options) {
   const [error, setError] = useState<string | null>(null)
@@ -96,7 +98,7 @@ export function useLocate({ mapRef, ready, startOnUser }: Options) {
       rememberLocated(browserStorage(), true)
       if (mode.current === 'button') flyToUser(fix)
       else if (m && startWantedRef.current && isInside(fix))
-        flyTo(m, fix, START_ZOOM)
+        flyTo(m, fix, LOCATE_ZOOM)
       startWantedRef.current = false
     },
     [map, flyToUser, startWantedRef],
@@ -199,17 +201,18 @@ type OpenOnUser = {
 }
 
 /**
- * Whether the map opens on the visitor: when location is allowed, and where
- * the browser can't tell (iOS, #610) when this device located them before.
- * That may show the system prompt on load, but only to a visitor who chose
- * to use their location here; a first visit never asks.
+ * Whether the map opens on the visitor (#615): when location is allowed, and
+ * when it isn't decided (or the browser can't tell, as on iPhones, #610)
+ * unless they refused here before. So the first visit asks as the map opens,
+ * like a phone map; after a refusal only the locate button asks again.
  */
 export function opensOnUser(
   permission: LocationPermission,
-  locatedHereBefore: boolean,
+  history: LocationHistory,
 ): boolean {
   return (
-    permission === 'granted' || (permission === 'unknown' && locatedHereBefore)
+    permission === 'granted' ||
+    (permission === 'unknown' && history !== 'refused')
   )
 }
 
@@ -227,7 +230,7 @@ function useOpenOnUser({ map, startWantedRef, begin, watching }: OpenOnUser) {
     }
     m.on('movestart', moved)
     void locationPermission().then((permission) => {
-      const open = opensOnUser(permission, locatedBefore(browserStorage()))
+      const open = opensOnUser(permission, locationHistory(browserStorage()))
       if (cancelled || !open || !startWantedRef.current) return
       if (watching.current === null) begin('start')
     })

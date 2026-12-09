@@ -1,27 +1,28 @@
 import { describe, expect, it } from 'vitest'
-import { locatedBefore, rememberLocated } from './locatedBefore.ts'
+import { locationHistory, rememberLocated } from './locatedBefore.ts'
 
 function memoryStorage() {
   const items = new Map<string, string>()
   return {
     getItem: (key: string) => items.get(key) ?? null,
     setItem: (key: string, value: string) => void items.set(key, value),
-    removeItem: (key: string) => void items.delete(key),
   }
 }
 
-describe('locatedBefore', () => {
-  it('remembers a fix and forgets it on a refusal', () => {
+describe('locationHistory', () => {
+  it('is new, then remembers a fix or a refusal', () => {
     const storage = memoryStorage()
-    expect(locatedBefore(storage)).toBe(false)
+    expect(locationHistory(storage)).toBe('new')
     rememberLocated(storage, true)
-    expect(locatedBefore(storage)).toBe(true)
+    expect(locationHistory(storage)).toBe('located')
     rememberLocated(storage, false)
-    expect(locatedBefore(storage)).toBe(false)
+    expect(locationHistory(storage)).toBe('refused')
+    rememberLocated(storage, true)
+    expect(locationHistory(storage)).toBe('located')
   })
 
-  it('is false without storage, or when it throws', () => {
-    expect(locatedBefore(null)).toBe(false)
+  it('counts storage that is off or throws as refused', () => {
+    expect(locationHistory(null)).toBe('refused')
     const broken = {
       getItem: () => {
         throw new Error('SecurityError')
@@ -29,9 +30,8 @@ describe('locatedBefore', () => {
       setItem: () => {
         throw new Error('QuotaExceededError')
       },
-      removeItem: () => {},
     }
-    expect(locatedBefore(broken)).toBe(false)
+    expect(locationHistory(broken)).toBe('refused')
     expect(() => rememberLocated(broken, true)).not.toThrow()
   })
 })

@@ -298,7 +298,7 @@ test('the location dot follows you once located', async ({ page, context }) => {
   await page.getByRole('button', { name: 'Mi ubicación' }).click()
   const dot = page.locator('.user-dot')
   await expect(dot).toHaveCount(1)
-  expect(await settledZoom(page)).toBeCloseTo(17, 1)
+  expect(await settledZoom(page)).toBeCloseTo(15.5, 1)
   const before = await dot.boundingBox()
 
   // About 100 m north: the dot moves up, the camera stays put.
@@ -335,7 +335,7 @@ test('opens on you in 3D when location is already allowed', async ({
   await expect(page.locator('.user-dot')).toHaveCount(1)
   await expect
     .poll(async () => (await settledCamera(page)).zoom)
-    .toBeCloseTo(16, 1)
+    .toBeCloseTo(15.5, 1)
   const camera = await settledCamera(page)
   expect(camera.pitch).toBeGreaterThan(50)
   expect(camera.lat).toBeCloseTo(38.8806, 3)
@@ -343,7 +343,7 @@ test('opens on you in 3D when location is already allowed', async ({
   expect(await page.locator('.map-toast').count()).toBe(0)
 })
 
-test('on iPhone, opens on you once you located yourself here', async ({
+test('on iPhone, asks and opens on you from the first visit', async ({
   page,
   context,
 }) => {
@@ -354,27 +354,46 @@ test('on iPhone, opens on you once you located yourself here', async ({
     const prompt = { state: 'prompt' } as PermissionStatus
     navigator.permissions.query = () => Promise.resolve(prompt)
   })
-  await openApp(page)
-  await page.waitForTimeout(1000)
-  expect(await settledZoom(page)).toBeCloseTo(13.8, 1)
-  await expect(page.locator('.user-dot')).toHaveCount(0)
-
-  // Locating once with the button: from then on, the map opens on you.
-  await page.getByRole('button', { name: 'Mi ubicación' }).click()
-  await expect(page.locator('.user-dot')).toHaveCount(1)
-  await page.reload()
-  await expect(page.locator('.user-dot')).toHaveCount(1, { timeout: 15_000 })
-  await expect
-    .poll(async () => (await settledCamera(page)).zoom)
-    .toBeCloseTo(16, 1)
+  for (const load of ['first visit', 'reload']) {
+    if (load === 'first visit') await openApp(page)
+    else await page.reload()
+    await expect(page.locator('.user-dot')).toHaveCount(1, { timeout: 15_000 })
+    await expect
+      .poll(async () => (await settledCamera(page)).zoom)
+      .toBeCloseTo(15.5, 1)
+  }
 })
 
-test('opens on the city without asking for location', async ({ page }) => {
+test('a refused location is not asked for again on load', async ({ page }) => {
+  // Count the requests: nothing is granted, so each one is refused.
+  await page.addInitScript(() => {
+    const geolocation = navigator.geolocation
+    const watch = geolocation.watchPosition.bind(geolocation)
+    const asked = () => Number(sessionStorage.getItem('asked') ?? 0)
+    geolocation.watchPosition = (...args) => {
+      sessionStorage.setItem('asked', String(asked() + 1))
+      return watch(...args)
+    }
+  })
   await openApp(page)
-  // Give a fix time to arrive: none may, as nothing was allowed.
-  await page.waitForTimeout(1000)
+  // The first visit asks; the refusal leaves the map on the city, quietly.
+  await expect
+    .poll(() =>
+      page.evaluate(() => localStorage.getItem('solycerveza.located')),
+    )
+    .toBe('0')
   expect(await settledZoom(page)).toBeCloseTo(13.8, 1)
   await expect(page.locator('.user-dot')).toHaveCount(0)
+  expect(await page.locator('.map-toast').count()).toBe(0)
+
+  await page.reload()
+  await page.waitForFunction(() => window.__map !== undefined)
+  await page.waitForTimeout(1000)
+  expect(await page.evaluate(() => sessionStorage.getItem('asked'))).toBe('1')
+
+  // The locate button still asks.
+  await page.getByRole('button', { name: 'Mi ubicación' }).click()
+  expect(await page.evaluate(() => sessionStorage.getItem('asked'))).toBe('2')
 })
 
 test('opens on the city when you are outside Badajoz', async ({
