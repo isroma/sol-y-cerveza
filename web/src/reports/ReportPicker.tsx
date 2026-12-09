@@ -153,9 +153,11 @@ export function ReportPicker({ picking, center, onPlace, onClose }: Props) {
   return (
     <>
       {!result && (
-        // The venue's badge, or a parasol for the tables (reports.css).
+        // A badge with the mug, or a parasol for the tables, floating on a
+        // stem over the map's centre (reports.css).
         <div className="picker-pin" aria-hidden="true">
           <span className="picker-ground" />
+          <span className="picker-stem" />
           <span className="picker-badge">
             <span>
               {tables ? (
