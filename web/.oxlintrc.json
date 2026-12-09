@@ -123,9 +123,7 @@
         "src/sun/reportable.ts",
         "src/sun/venueStatus.ts",
         "src/ui/TimeSlider.tsx",
-        "src/ui/Tour.tsx",
         "src/ui/VenueList.tsx",
-        "src/ui/tourSteps.ts",
         "sw/sw.ts"
       ],
       "rules": {

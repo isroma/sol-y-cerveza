@@ -26,24 +26,31 @@ describe('pickBadge', () => {
 describe('placeCard', () => {
   const viewport = { width: 390, height: 844 }
   const card = { width: 300, height: 160 }
+  const place = (target: Parameters<typeof placeCard>[0]['target']) =>
+    placeCard({ target, viewport, card })
 
   it('goes under a target near the top', () => {
-    expect(
-      placeCard(
-        { left: 100, top: 100, right: 140, bottom: 140 },
-        viewport,
-        card,
-      ),
-    ).toEqual({ left: 16, top: 154 })
+    expect(place({ left: 100, top: 100, right: 140, bottom: 140 })).toEqual({
+      left: 16,
+      top: 154,
+    })
   })
 
   it('goes above a target near the bottom', () => {
-    expect(
-      placeCard({ left: 0, top: 740, right: 390, bottom: 830 }, viewport, card),
-    ).toEqual({ left: 45, bottom: 118 })
+    expect(place({ left: 0, top: 740, right: 390, bottom: 830 })).toEqual({
+      left: 45,
+      top: 566,
+    })
+  })
+
+  it('stays on screen above a tall target', () => {
+    expect(place({ left: 0, top: 100, right: 390, bottom: 830 })).toEqual({
+      left: 45,
+      top: 16,
+    })
   })
 
   it('is centred with no target', () => {
-    expect(placeCard(null, viewport, card)).toEqual({ left: 45, top: 342 })
+    expect(place(null)).toEqual({ left: 45, top: 342 })
   })
 })

@@ -37,29 +37,37 @@ export function pickBadge(
   return best
 }
 
-export type CardPlace = { left: number; top?: number; bottom?: number }
+export type CardPlace = { left: number; top: number }
+
+type Size = { width: number; height: number }
+
+/** Room between the card and its target, and from the screen's edge (px). */
+const GAP = 14
+const EDGE = 16
 
 /**
  * Where the step's card goes: under the spotlit target when it fits, else
  * above it, centred on it and kept on screen; centred on screen with no
- * target.
+ * target. Always as `top`, so the card can glide between steps (Tour.tsx).
  */
-export function placeCard(
-  target: Area | null,
-  viewport: { width: number; height: number },
-  card: { width: number; height: number },
-  gap = 14,
-  edge = 16,
-): CardPlace {
+export function placeCard({
+  target,
+  viewport,
+  card,
+}: {
+  target: Area | null
+  viewport: Size
+  card: Size
+}): CardPlace {
   const clampLeft = (left: number) =>
-    Math.min(viewport.width - card.width - edge, Math.max(edge, left))
+    Math.min(viewport.width - card.width - EDGE, Math.max(EDGE, left))
   if (target === null)
     return {
       left: clampLeft((viewport.width - card.width) / 2),
-      top: Math.max(edge, (viewport.height - card.height) / 2),
+      top: Math.max(EDGE, (viewport.height - card.height) / 2),
     }
   const left = clampLeft((target.left + target.right) / 2 - card.width / 2)
-  if (target.bottom + gap + card.height <= viewport.height - edge)
-    return { left, top: target.bottom + gap }
-  return { left, bottom: viewport.height - target.top + gap }
+  if (target.bottom + GAP + card.height <= viewport.height - EDGE)
+    return { left, top: target.bottom + GAP }
+  return { left, top: Math.max(EDGE, target.top - GAP - card.height) }
 }
