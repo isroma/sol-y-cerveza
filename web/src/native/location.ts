@@ -17,22 +17,34 @@ export function canLocate(): boolean {
 }
 
 /**
- * Whether the visitor has already allowed location here, without asking:
- * the map then opens on them (useLocate). False when unknown, so the
- * system prompt only ever comes from the locate button.
+ * What the device says about location here, without asking. `unknown` is
+ * "not decided" and also "can't tell": iOS browsers answer `prompt` on every
+ * fresh page load until the page itself asks (WebKit, #610), even after the
+ * visitor allowed it. useLocate decides what to do with it.
  */
-export async function locationGranted(): Promise<boolean> {
+export type LocationPermission = 'granted' | 'denied' | 'unknown'
+
+const PERMISSION: Record<string, LocationPermission> = {
+  granted: 'granted',
+  denied: 'denied',
+}
+
+export async function locationPermission(): Promise<LocationPermission> {
   try {
     if (isNativeApp()) {
       const { Geolocation } = await import('@capacitor/geolocation')
       const { location, coarseLocation } = await Geolocation.checkPermissions()
-      return location === 'granted' || coarseLocation === 'granted'
+      // Precise or approximate: either places the map.
+      if (location === 'granted' || coarseLocation === 'granted')
+        return 'granted'
+      return PERMISSION[location] ?? 'unknown'
     }
-    if (!('geolocation' in navigator) || !navigator.permissions) return false
+    if (!('geolocation' in navigator)) return 'denied'
+    if (!navigator.permissions) return 'unknown'
     const { state } = await navigator.permissions.query({ name: 'geolocation' })
-    return state === 'granted'
+    return PERMISSION[state] ?? 'unknown'
   } catch {
-    return false
+    return 'unknown'
   }
 }
 

@@ -10,12 +10,15 @@ import {
 import { insideBadajoz } from '../data/geo.ts'
 import {
   canLocate,
-  locationGranted,
+  locationPermission,
+  type LocationPermission,
   watchLocation,
   type Fix,
 } from '../native/location.ts'
 import { track } from '../telemetry.ts'
+import { browserStorage } from '../ui/firstVisit.ts'
 import { pitchForZoom } from './camera.ts'
+import { locatedBefore, rememberLocated } from './locatedBefore.ts'
 
 /** Where the locate button takes you: a few streets around the dot. */
 export const LOCATE_ZOOM = 17
@@ -56,7 +59,7 @@ function flyTo(map: MapLibreMap, center: Fix, zoom: number) {
 /**
  * The location dot and the camera moves around it: the locate button, and
  * the map opening on you when you are in Badajoz and have allowed location
- * before. Opening never asks for the permission: only the button does.
+ * before. A first visit never asks: only the button does (see opensOnUser).
  */
 export function useLocate({ mapRef, ready, startOnUser }: Options) {
   const [error, setError] = useState<string | null>(null)
@@ -90,6 +93,7 @@ export function useLocate({ mapRef, ready, startOnUser }: Options) {
   const onFirstFix = useCallback(
     (fix: Fix) => {
       const m = map()
+      rememberLocated(browserStorage(), true)
       if (mode.current === 'button') flyToUser(fix)
       else if (m && startWantedRef.current && isInside(fix))
         flyTo(m, fix, START_ZOOM)
@@ -115,6 +119,7 @@ export function useLocate({ mapRef, ready, startOnUser }: Options) {
       // A lost signal while following keeps the last dot; anything else
       // stops, so the next tap asks again.
       if (lastFix.current && !denied) return
+      if (denied) rememberLocated(browserStorage(), false)
       stopWatching()
       lastFix.current = null
       dot.hide()
@@ -194,8 +199,23 @@ type OpenOnUser = {
 }
 
 /**
- * Once the map is up, follow the visitor when location is already allowed,
- * unless they move the map first (a gesture, not our own camera moves).
+ * Whether the map opens on the visitor: when location is allowed, and where
+ * the browser can't tell (iOS, #610) when this device located them before.
+ * That may show the system prompt on load, but only to a visitor who chose
+ * to use their location here; a first visit never asks.
+ */
+export function opensOnUser(
+  permission: LocationPermission,
+  locatedHereBefore: boolean,
+): boolean {
+  return (
+    permission === 'granted' || (permission === 'unknown' && locatedHereBefore)
+  )
+}
+
+/**
+ * Once the map is up, follow the visitor when opensOnUser says so, unless
+ * they move the map first (a gesture, not our own camera moves).
  */
 function useOpenOnUser({ map, startWantedRef, begin, watching }: OpenOnUser) {
   useEffect(() => {
@@ -206,8 +226,9 @@ function useOpenOnUser({ map, startWantedRef, begin, watching }: OpenOnUser) {
       if (event.originalEvent) startWantedRef.current = false
     }
     m.on('movestart', moved)
-    void locationGranted().then((granted) => {
-      if (cancelled || !granted || !startWantedRef.current) return
+    void locationPermission().then((permission) => {
+      const open = opensOnUser(permission, locatedBefore(browserStorage()))
+      if (cancelled || !open || !startWantedRef.current) return
       if (watching.current === null) begin('start')
     })
     return () => {

@@ -343,6 +343,32 @@ test('opens on you in 3D when location is already allowed', async ({
   expect(await page.locator('.map-toast').count()).toBe(0)
 })
 
+test('on iPhone, opens on you once you located yourself here', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['geolocation'])
+  await context.setGeolocation({ latitude: 38.8806, longitude: -6.9706 })
+  // WebKit answers "prompt" on every fresh load, even when allowed (#610).
+  await context.addInitScript(() => {
+    const prompt = { state: 'prompt' } as PermissionStatus
+    navigator.permissions.query = () => Promise.resolve(prompt)
+  })
+  await openApp(page)
+  await page.waitForTimeout(1000)
+  expect(await settledZoom(page)).toBeCloseTo(13.8, 1)
+  await expect(page.locator('.user-dot')).toHaveCount(0)
+
+  // Locating once with the button: from then on, the map opens on you.
+  await page.getByRole('button', { name: 'Mi ubicación' }).click()
+  await expect(page.locator('.user-dot')).toHaveCount(1)
+  await page.reload()
+  await expect(page.locator('.user-dot')).toHaveCount(1, { timeout: 15_000 })
+  await expect
+    .poll(async () => (await settledCamera(page)).zoom)
+    .toBeCloseTo(16, 1)
+})
+
 test('opens on the city without asking for location', async ({ page }) => {
   await openApp(page)
   // Give a fix time to arrive: none may, as nothing was allowed.
