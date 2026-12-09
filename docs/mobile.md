@@ -107,10 +107,10 @@ What makes the apps behave like apps rather than a web page:
 
 ## Location
 
-The map's locate button follows the device through `web/src/native/location.ts`: `navigator.geolocation` on the website, and the native `@capacitor/geolocation` plugin in the apps, loaded only there. Through the WebView, iOS would ask twice, once for the app and once more for "localhost". The plugin asks once, with the system prompt. Once the permission is granted, the map also opens on the visitor when they are in Badajoz (`locationPermission()` reads it with the plugin's `checkPermissions`; precise or approximate both count). If the system says "not decided" again (Android's "Only this time"), the app asks as it opens only when the locate button has found the visitor before (`web/src/map/locatedBefore.ts`, #610).
+The map's locate button follows the device through `web/src/native/location.ts`: `navigator.geolocation` on the website, and the native `@capacitor/geolocation` plugin in the apps, loaded only there. Through the WebView, iOS would ask twice, once for the app and once more for "localhost". The plugin asks once, with the system prompt. The app asks as the map opens on the first launch (and on later launches unless the visitor refused), and opens on the visitor when they are in Badajoz (`locationPermission()` reads the permission with the plugin's `checkPermissions`; precise or approximate both count; `web/src/map/locatedBefore.ts` remembers a refusal, #615). After a refusal only the locate button asks again.
 
 - iOS: `NSLocationWhenInUseUsageDescription` in `ios/App/App/Info.plist` ("Para centrar el mapa en ti y ver las terrazas cercanas. Tu ubicación no sale del móvil."). Location is only asked for while the app is in use, never in the background.
-- Android: `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` in `AndroidManifest.xml`, with GPS hardware optional. Android asks on the first tap and lets the visitor choose approximate or precise.
+- Android: `ACCESS_COARSE_LOCATION` and `ACCESS_FINE_LOCATION` in `AndroidManifest.xml`, with GPS hardware optional. Android asks as the app first opens and lets the visitor choose approximate or precise.
 
 To test it, set a position in Badajoz: `xcrun simctl location <device> set 38.8790,-6.9706` on iOS, or `adb emu geo fix -6.9706 38.8790` on Android.
 
