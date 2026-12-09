@@ -29,53 +29,75 @@
   cursor: default;
 }
 
-/* The picker: the venue badge (pins.css) with its tip on the map's centre.
-   While the map moves it lifts off a small ground mark, and it drops back
-   onto it when the map stops (.is-moving on the map, MapView). */
+/* The picker: a badge shaped like the venue's (pins.css), in its own colours,
+   floating on a short stem whose foot is the map's centre. While the map
+   moves it lifts higher off its ground mark, and it settles back when the map
+   stops (.is-moving on the map, MapView). */
 .picker-pin {
+  /* The badge's colours: an ink badge with a white mug, set apart from the
+     venue badges' sun colours around it. */
+  --picker-body: #fff;
+  --picker-badge: #1f2328;
+  --picker-icon: #fff;
   position: absolute;
   top: 50%;
   left: 50%;
   z-index: 4;
-  /* The badge's box; the teardrop's rounded tip is 44 px below its top. */
+  /* The badge (its teardrop's rounded tip 44 px below its top) and the stem. */
   width: 38px;
-  height: 44px;
+  height: 56px;
   translate: -50% -100%;
   pointer-events: none;
 }
 
-/* Where the tip lands: a soft shadow with a sun-dark dot, seen while lifted. */
+/* Where the stem lands: a sun dot with a white ring (drawn over the stem),
+   on a soft shadow centred under it. */
+.picker-pin::after {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  border: 1.5px solid #fff;
+  border-radius: 50%;
+  background: var(--sun);
+  translate: -50% 50%;
+  content: '';
+}
+
 .picker-ground {
   position: absolute;
   bottom: 0;
   left: 50%;
-  display: grid;
-  place-items: center;
-  width: 16px;
-  height: 6px;
+  width: 18px;
+  height: 7px;
   border-radius: 50%;
   background: rgba(31, 35, 40, 0.22);
   translate: -50% 50%;
   transition: scale 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.picker-ground::after {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: var(--sun-dark);
-  content: '';
-}
-
 .is-night .picker-ground {
   background: rgba(0, 0, 0, 0.5);
 }
 
-.is-night .picker-ground::after {
-  background: var(--sun-soft);
+/* From the teardrop's tip down to the ground mark; it stretches as the badge
+   lifts. */
+.picker-stem {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--picker-body);
+  box-shadow: 0 1px 2px rgba(31, 35, 40, 0.25);
+  translate: -50% 0;
+  transform-origin: bottom;
+  transition: scale 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-/* The white teardrop around the sun badge, as on the map (pins.css). */
+/* The teardrop around the badge, as on the map (pins.css). */
 .picker-badge {
   position: absolute;
   inset: 0 0 auto;
@@ -83,8 +105,8 @@
   place-items: center;
   height: 38px;
   isolation: isolate;
-  color: #fff;
-  /* Dropping lands with a small bounce. */
+  color: var(--picker-icon);
+  /* Settling lands with a small bounce. */
   transition: translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -93,7 +115,7 @@
   inset: 0;
   z-index: -1;
   border-radius: 50% 50% 4px 50%;
-  background: #fff;
+  background: var(--picker-body);
   box-shadow: 0 4px 12px rgba(31, 35, 40, 0.2);
   rotate: 45deg;
   content: '';
@@ -104,14 +126,21 @@
   place-items: center;
   width: 30px;
   height: 30px;
-  border: 2px solid #fff;
+  border: 2px solid var(--picker-body);
   border-radius: 50%;
-  background: linear-gradient(160deg, var(--sun-soft), var(--sun));
+  background: var(--picker-badge);
   box-shadow: 0 1px 3px rgba(31, 35, 40, 0.25);
 }
 
 .map-area:has(.terrace-map.is-moving) .picker-badge {
-  translate: 0 -14px;
+  translate: 0 -10px;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-area:has(.terrace-map.is-moving) .picker-stem {
+  /* 14 px plus the 10 px lift. */
+  scale: 1 1.72;
   transition-duration: 0.2s;
   transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -122,6 +151,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .picker-badge,
+  .picker-stem,
   .picker-ground {
     transition: none;
   }
