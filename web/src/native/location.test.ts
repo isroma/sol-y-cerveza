@@ -18,7 +18,7 @@ vi.mock('@capacitor/geolocation', () => ({
 }))
 let nativePermissions = { location: 'prompt', coarseLocation: 'prompt' }
 
-const { canLocate, locationGranted, watchLocation } =
+const { canLocate, locationPermission, watchLocation } =
   await import('./location.ts')
 
 const handlers = () => ({ onFix: vi.fn(), onError: vi.fn() })
@@ -97,7 +97,7 @@ describe('watchLocation in the apps', () => {
   })
 })
 
-describe('locationGranted', () => {
+describe('locationPermission', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   const website = (state: string | null) => {
@@ -110,36 +110,41 @@ describe('locationGranted', () => {
     })
   }
 
-  it('on the website, is true only once the visitor allowed it', async () => {
+  it('on the website, reads the Permissions API', async () => {
     website('granted')
-    expect(await locationGranted()).toBe(true)
-    website('prompt')
-    expect(await locationGranted()).toBe(false)
+    expect(await locationPermission()).toBe('granted')
     website('denied')
-    expect(await locationGranted()).toBe(false)
+    expect(await locationPermission()).toBe('denied')
+    // iOS answers this on every fresh load, allowed or not (#610).
+    website('prompt')
+    expect(await locationPermission()).toBe('unknown')
   })
 
-  it('is false without the Permissions API, never asking', async () => {
+  it('is unknown without the Permissions API or when it fails', async () => {
     website(null)
-    expect(await locationGranted()).toBe(false)
-  })
-
-  it('is false when the query fails', async () => {
-    vi.stubGlobal('window', {})
+    expect(await locationPermission()).toBe('unknown')
     vi.stubGlobal('navigator', {
       geolocation: {},
       permissions: { query: () => Promise.reject(new TypeError('name')) },
     })
-    expect(await locationGranted()).toBe(false)
+    expect(await locationPermission()).toBe('unknown')
+  })
+
+  it('is denied without the Geolocation API', async () => {
+    vi.stubGlobal('window', {})
+    vi.stubGlobal('navigator', {})
+    expect(await locationPermission()).toBe('denied')
   })
 
   it('in the apps, reads the plugin: precise or approximate', async () => {
     vi.stubGlobal('window', { Capacitor: { isNativePlatform: () => true } })
     nativePermissions = { location: 'prompt', coarseLocation: 'prompt' }
-    expect(await locationGranted()).toBe(false)
+    expect(await locationPermission()).toBe('unknown')
+    nativePermissions = { location: 'denied', coarseLocation: 'denied' }
+    expect(await locationPermission()).toBe('denied')
     nativePermissions = { location: 'denied', coarseLocation: 'granted' }
-    expect(await locationGranted()).toBe(true)
+    expect(await locationPermission()).toBe('granted')
     nativePermissions = { location: 'granted', coarseLocation: 'granted' }
-    expect(await locationGranted()).toBe(true)
+    expect(await locationPermission()).toBe('granted')
   })
 })
