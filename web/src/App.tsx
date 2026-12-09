@@ -42,9 +42,8 @@ import { TimeSlider } from './ui/TimeSlider.tsx'
 import { useMediaQuery } from './ui/useMediaQuery.ts'
 import { VenueList } from './ui/VenueList.tsx'
 import { startState, wasReloaded, writeUrlState } from './urlState.ts'
-import { browserStorage, isFirstVisit, markTourSeen } from './ui/firstVisit.ts'
-import { Tour, type TourStep } from './ui/Tour.tsx'
-import { pickBadge } from './ui/tourSteps.ts'
+import { Tour } from './ui/Tour.tsx'
+import { useFirstVisitTour, useTourSteps } from './ui/useTour.ts'
 
 type LoadState =
   | { status: 'loading' }
@@ -74,9 +73,6 @@ export function App() {
     startState(window.location.search, wasReloaded()),
   )
   const [time, setTime] = useState(linked.time)
-  // First visit: a guided tour once the map is up (Tour.tsx). Not over a
-  // shared venue's card: that visitor gets it next time.
-  const [tour, setTour] = useState(false)
   const minutes = time ?? now.minutes
   const date = now.date
   const [query, setQuery] = useState('')
@@ -312,82 +308,20 @@ export function App() {
   )
 
   const ready = load.status === 'ready'
-  useEffect(() => {
-    if (!ready || linked.venue !== null) return
-    const storage = browserStorage()
-    if (!isFirstVisit(storage)) return
-    // A moment for the badges to come up.
-    const timer = window.setTimeout(() => {
-      markTourSeen(storage)
-      setTour(true)
-    }, 1200)
-    return () => clearTimeout(timer)
-  }, [ready, linked.venue])
-  const closeTour = useCallback(() => setTour(false), [])
+  // First visit: a guided tour once the map is up (useTour.ts).
+  const { open: tour, close: closeTour } = useFirstVisitTour(
+    ready,
+    linked.venue,
+  )
 
   // Android's back button closes these, the latest opened first.
   useBackButton(selectedId !== null, () => setSelectedId(null))
   useBackButton(picking !== null, stopPicking)
   useBackButton(menuOpen, () => setMenuOpen(false))
   useBackButton(tour, closeTour)
-  const tourSteps = useMemo<TourStep[]>(
-    () => [
-      {
-        title: '¿A qué hora te apetece?',
-        text: 'Arrastra la barra y te enseñamos qué terrazas pillan sol a esa hora.',
-        target: () =>
-          document.querySelector('.time-slider')?.closest('.time') ?? null,
-      },
-      {
-        title: 'Elige tu terraza',
-        text: 'Toca cualquier bar y te contamos cuánto sol le queda y a cuánto está la caña. Los amarillos tienen sol ahora mismo.',
-        target: () => {
-          const area = document
-            .querySelector('.map-area')
-            ?.getBoundingClientRect()
-          if (!area) return null
-          const badges = [...document.querySelectorAll('.pin-marker')]
-          const at = pickBadge(
-            badges.map((el) => {
-              const r = el.getBoundingClientRect()
-              return {
-                x: r.left + r.width / 2,
-                y: r.top + r.height / 2,
-                sunny: el.querySelector('.pin--sun') !== null,
-              }
-            }),
-            area,
-          )
-          // The chosen badge grows (pins.css) and the spotlight follows it.
-          const badge = badges[at]
-          badge?.classList.add('pin-marker--tour')
-          return badge?.querySelector('.pin') ?? null
-        },
-        round: true,
-        leave: () =>
-          document
-            .querySelectorAll('.pin-marker--tour')
-            .forEach((el) => el.classList.remove('pin-marker--tour')),
-      },
-      ...(canSend
-        ? [
-            {
-              title: 'Esto lo hacemos entre todos',
-              text: phone
-                ? '¿Has visto otro precio o un bar que ya cerró? Avísanos con «Sugerir un cambio» en su ficha. ¿Echas de menos tu bar? Añádelo desde el menú.'
-                : '¿Has visto otro precio o un bar que ya cerró? Avísanos con «Sugerir un cambio» en su ficha. ¿Echas de menos tu bar? Añádelo aquí.',
-              target: () =>
-                document.querySelector(
-                  phone
-                    ? '.menu-button'
-                    : '[aria-label="Añadir un bar que falta"]',
-                ),
-            },
-          ]
-        : []),
-    ],
-    [canSend, phone],
-  )
+  // The tour opens a venue's card without counting it as opened.
+  const openVenue = useCallback((id: string | null) => setSelectedId(id), [])
+  const tourSteps = useTourSteps({ phone, canSend, openVenue })
 
   return (
     <div

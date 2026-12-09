@@ -652,20 +652,37 @@ test.describe('a first visit', () => {
   test('ends the tour on how to contribute', async ({ page }) => {
     await page.goto('./')
     const first = page.getByRole('dialog', { name: '¿A qué hora te apetece?' })
-    await expect(first).toContainText('1 de 3', { timeout: 15_000 })
+    await expect(first).toContainText('1 de 4', { timeout: 15_000 })
     await first.getByRole('button', { name: 'Siguiente' }).click()
     await page
       .getByRole('dialog', { name: 'Elige tu terraza' })
       .getByRole('button', { name: 'Siguiente' })
       .click()
-    const help = page.getByRole('dialog', {
-      name: 'Esto lo hacemos entre todos',
-    })
-    await expect(help).toContainText('3 de 3')
-    await expect(help).toContainText('Sugerir un cambio')
-    await expect(help).toContainText(isPhone(page) ? 'menú' : 'aquí')
+
+    // The bar it pointed at opens, spotlit at «Sugerir un cambio».
+    const suggest = page.getByRole('dialog', { name: '¿Algo no cuadra?' })
+    await expect(suggest).toContainText('3 de 4')
+    await expect(suggest).toContainText('Sugerir un cambio')
+    const button = page.locator('.pin-card .card-suggest')
+    await expect(button).toBeVisible()
+    await expect
+      .poll(async () => {
+        const hole = await page.locator('.tour-hole').boundingBox()
+        const at = await button.boundingBox()
+        if (!hole || !at) return Infinity
+        return Math.abs(hole.x + hole.width / 2 - (at.x + at.width / 2))
+      })
+      .toBeLessThan(2)
+    await shot(page, '9-tour-suggest')
+    await suggest.getByRole('button', { name: 'Siguiente' }).click()
+
+    const add = page.getByRole('dialog', { name: '¿Falta tu bar?' })
+    await expect(add).toContainText('4 de 4')
+    await expect(add).toContainText(isPhone(page) ? 'menú' : 'aquí')
+    // The card the tour opened closes again.
+    await expect(page.locator('.pin-card')).toHaveCount(0)
     await shot(page, '9-tour-contribute')
-    await help.getByRole('button', { name: '¡A por la caña!' }).click()
+    await add.getByRole('button', { name: '¡A por la caña!' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })

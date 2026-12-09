@@ -40,6 +40,15 @@
   box-shadow: var(--shadow);
   color: var(--ink);
   animation: tour-in 0.25s ease-out both;
+  /* Glides with the spotlight between steps, on the same curve. */
+  transition:
+    left 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Each step's text fades in as the card glides (keyed in Tour.tsx). */
+.tour-step {
+  animation: tour-step-in 0.24s ease-out 0.06s both;
 }
 
 .tour-count {
@@ -97,12 +106,21 @@
   }
 }
 
+@keyframes tour-step-in {
+  from {
+    opacity: 0;
+    translate: 0 4px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .tour-hole {
+  .tour-hole,
+  .tour-card {
     transition: none;
   }
 
-  .tour-card {
+  .tour-card,
+  .tour-step {
     animation: none;
   }
 }
