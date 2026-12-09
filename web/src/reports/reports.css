@@ -29,16 +29,102 @@
   cursor: default;
 }
 
-/* The picker: a fixed pin whose tip marks the map's centre. */
+/* The picker: the venue badge (pins.css) with its tip on the map's centre.
+   While the map moves it lifts off a small ground mark, and it drops back
+   onto it when the map stops (.is-moving on the map, MapView). */
 .picker-pin {
   position: absolute;
   top: 50%;
   left: 50%;
   z-index: 4;
-  /* The svg's tip is 2 px above its bottom edge. */
-  translate: -50% calc(-100% + 2px);
-  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.35));
+  /* The badge's box; the teardrop's rounded tip is 44 px below its top. */
+  width: 38px;
+  height: 44px;
+  translate: -50% -100%;
   pointer-events: none;
+}
+
+/* Where the tip lands: a soft shadow with a sun-dark dot, seen while lifted. */
+.picker-ground {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(31, 35, 40, 0.22);
+  translate: -50% 50%;
+  transition: scale 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.picker-ground::after {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--sun-dark);
+  content: '';
+}
+
+.is-night .picker-ground {
+  background: rgba(0, 0, 0, 0.5);
+}
+
+.is-night .picker-ground::after {
+  background: var(--sun-soft);
+}
+
+/* The white teardrop around the sun badge, as on the map (pins.css). */
+.picker-badge {
+  position: absolute;
+  inset: 0 0 auto;
+  display: grid;
+  place-items: center;
+  height: 38px;
+  isolation: isolate;
+  color: #fff;
+  /* Dropping lands with a small bounce. */
+  transition: translate 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.picker-badge::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50% 50% 4px 50%;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(31, 35, 40, 0.2);
+  rotate: 45deg;
+  content: '';
+}
+
+.picker-badge > span {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: linear-gradient(160deg, var(--sun-soft), var(--sun));
+  box-shadow: 0 1px 3px rgba(31, 35, 40, 0.25);
+}
+
+.map-area:has(.terrace-map.is-moving) .picker-badge {
+  translate: 0 -14px;
+  transition-duration: 0.2s;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.map-area:has(.terrace-map.is-moving) .picker-ground {
+  scale: 0.75;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .picker-badge,
+  .picker-ground {
+    transition: none;
+  }
 }
 
 .picker-bar {
