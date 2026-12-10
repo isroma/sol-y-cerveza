@@ -137,4 +137,4 @@ The API (prices, sun corrections, suggestions) is the live Worker whenever the a
 - Store distribution, which will need:
   - an Apple Developer Program membership, a distribution certificate and provisioning profile, and an App Store Connect record for the bundle ID;
   - a Google Play Console account and an upload keystore (Play App Signing), with the release build signed in CI from GitHub secrets;
-  - store listings, a privacy policy and the location permission justification (the iOS string is in `Info.plist`).
+  - store listings, a privacy policy and the location permission justification: ready in [store-listing.md](store-listing.md), with the privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`) and the Data safety answers.
