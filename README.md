@@ -30,31 +30,11 @@
 
 ## How it works
 
-```mermaid
-flowchart LR
-    subgraph offline["pipeline/ · offline, Python"]
-        direction TB
-        V["Venues<br/>OSM · Overture · Junta register"]
-        L["LiDAR surface + terrain<br/>PNOA / CNIG"]
-        C["Curated data<br/>terraces · corrections · reviews<br/>prices · sun reports"]
-        B(["solycerveza.build"])
-        V --> B
-        L -->|"360° horizon per terrace"| B
-        C --> B
-    end
-
-    B --> T[("terraces.json")]
-
-    subgraph app["web/ · static client, TypeScript"]
-        direction TB
-        S["Sun position<br/>today, at the chosen time"]
-        R{"Sun above<br/>the horizon?"}
-        O["Sun or shade<br/>per terrace"]
-        S --> R --> O
-    end
-
-    T --> R
-    API["api/ · Cloudflare Worker<br/>prices, suggestions, reports"] <--> app
+```
+pipeline/ (offline, Python)                         web/ (static, TypeScript)
+venues + terrace positions ─┐
+LiDAR surface model ────────┴─► horizon profile ──► web/public/data/ ──► sun position today at the
+                                 per terrace (360°)   terraces.json       chosen time vs. horizon → sun / shade
 ```
 
 Shade is precomputed as each terrace's horizon: how high the surrounding buildings and trees rise in every direction. The app then only needs the sun's position, which it computes on the device. Prices, suggestions and reports go through a small API (`api/`, a Cloudflare Worker). More in [ADR-0001](docs/adr/0001-architecture.md) and the [data contract](docs/data-contract.md).
