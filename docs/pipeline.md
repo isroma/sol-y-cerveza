@@ -152,6 +152,29 @@ It turns the admin's reviews into `pipeline/.cache/osm-review.osm`, a JOSM file 
 
 The owner checks the file in JOSM and uploads it under their own OSM account; nothing uploads automatically. Venues from Overture, the Junta or `review:` go in only with `--add`, after a survey, because those licences don't allow copying into OSM. Running it again is safe: anything OSM already has is left out. Uploads stay in JOSM rather than going through the OSM API, and only edits with survey or orthophoto evidence qualify: [ADR-0016](adr/0016-osm-upload-stays-in-josm.md).
 
+## OSM upload
+
+```bash
+cd pipeline && uv run python -m solycerveza.osm_upload --account <bot> [--limit 20] [--upload]
+```
+
+The bot side of the write-back ([ADR-0017](adr/0017-osm-bot-uploads-owner-accepted-changes.md)). It uploads only OSM venues the owner reviewed as `terrace`: `outdoor_seating=yes` where the venue has no `outdoor_seating` tag, the corrected node position, and the separate seating node. It edits each OSM object at most once (it reads the bot's own past changesets), skips elements whose version changed since Overpass read them, and keeps at most `--limit` changes. Without `--upload` it writes `pipeline/.cache/osm-upload.osc` and uploads nothing. `no_terrace` tags and `--add` venues stay in the JOSM file above.
+
+The `OSM upload` workflow runs it after each Publish on `main`, and only uploads while the repository variable `OSM_UPLOAD` is `on`. A manual run (Actions → OSM upload → Run workflow) without "upload" is a dry run at any time. To switch it on, the owner:
+
+1. Creates the bot's OSM account (e.g. `solycerveza_bot`) and says on its profile that it is theirs.
+2. Publishes [docs/osm-bot.md](osm-bot.md) as the wiki page `Automated edits/<bot>`, posts the plan on the OSM Community Forum (Spanish section), and waits until no objection is open (about two weeks).
+3. Creates the `osm` environment in the repository settings, with deployment limited to `main`.
+4. Signed in as the bot, registers an OAuth 2 application at <https://www.openstreetmap.org/oauth2/applications/new> (confidential, redirect URI `urn:ietf:wg:oauth:2.0:oob`, only the "Modify the map" (`write_api`) permission), opens `https://www.openstreetmap.org/oauth2/authorize?response_type=code&client_id=<id>&redirect_uri=urn:ietf:wg:oauth:2.0:oob&scope=write_api`, and turns the code it shows into the secret without printing the token:
+
+   ```bash
+   curl -fsS https://www.openstreetmap.org/oauth2/token -d grant_type=authorization_code -d code=<code> -d redirect_uri=urn:ietf:wg:oauth:2.0:oob -d client_id=<id> -d client_secret=<secret> | jq -r .access_token | gh secret set OSM_TOKEN --env osm
+   ```
+
+5. Sets the repository variables `OSM_ACCOUNT` (the bot's name), `OSM_UPLOAD_LIMIT` to `10` for the pilot, and `OSM_UPLOAD` to `on`. After the pilot, deletes `OSM_UPLOAD_LIMIT` (default 20).
+
+To stop it, set `OSM_UPLOAD` to anything else or revoke the token on openstreetmap.org (My account → OAuth 2 applications). Revert a bad changeset with JOSM's Reverter plugin, and answer changeset comments from the bot's account.
+
 ## Files in `pipeline/data/`
 
 | File                    | Columns                                                                                      | Written by                                                 | Read by the build                         |

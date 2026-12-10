@@ -1,0 +1,63 @@
+name: OSM upload
+
+# Uploads the owner's accepted terrace changes to OSM from the project's bot
+# account (docs/adr/0017-osm-bot-uploads-owner-accepted-changes.md). It runs
+# after a Publish lands on main and on manual dispatch, and uploads only while
+# the repository variable OSM_UPLOAD is `on`, which the owner sets after the
+# OSM community discussion. A manual run without `upload` is a dry run and works
+# while the variable is off. OSM_TOKEN is a secret of the `osm` environment,
+# which only main may deploy to; it is never used by a pull request's workflow.
+on:
+  push:
+    branches: [main]
+    paths: ['pipeline/data/venue_review.csv']
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: 'Upload to OSM (otherwise a dry run)'
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: osm-upload
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main' && (vars.OSM_UPLOAD == 'on' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: osm
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          working-directory: pipeline
+      - run: uv sync --locked
+      - name: Upload, or a dry run
+        env:
+          ENABLED: ${{ vars.OSM_UPLOAD }}
+          EVENT: ${{ github.event_name }}
+          ASKED: ${{ inputs.upload }}
+          LIMIT: ${{ vars.OSM_UPLOAD_LIMIT || '20' }}
+          OSM_ACCOUNT: ${{ vars.OSM_ACCOUNT }}
+          OSM_TOKEN: ${{ secrets.OSM_TOKEN }}
+        run: |
+          set -euo pipefail
+          flag=""
+          if [ "$ENABLED" = "on" ] && { [ "$EVENT" = "push" ] || [ "$ASKED" = "true" ]; }; then
+            flag="--upload"
+          elif [ "$ASKED" = "true" ]; then
+            echo "::error::OSM_UPLOAD is not 'on': only a dry run is allowed."
+            exit 1
+          fi
+          uv run python -m solycerveza.osm_upload $flag --limit "$LIMIT"

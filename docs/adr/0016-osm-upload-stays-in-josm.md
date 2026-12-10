@@ -1,6 +1,6 @@
 # ADR-0016: OSM uploads stay in JOSM, one owner-checked batch at a time
 
-- Status: accepted (2026-12-10)
+- Status: superseded in part by [ADR-0017](0017-osm-bot-uploads-owner-accepted-changes.md) (2026-12-10): decisions 2 and 3; the rest still holds for what the bot doesn't upload
 - Date: 2026-12-10
 - Issue: #623
 - Builds on: #140 (`solycerveza.osm_export`, [docs/pipeline.md](../pipeline.md#osm-write-back))
