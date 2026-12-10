@@ -15,7 +15,7 @@ The listing text is visitor-facing, so it is in Spanish, like the app. The prima
 | Primary language | Español (España) |
 | Category | App Store: Food & Drink (secondary: Travel). Play: Food & Drink |
 | Price | Free, no in-app purchases, no ads |
-| Privacy policy URL | `https://isroma.github.io/sol-y-cerveza/privacidad.html` (`web/public/privacidad.html`; the same link as "Privacidad" in the app, `PRIVACY_URL` in `web/src/map/MapControls.tsx`) |
+| Privacy policy URL | `https://isroma.github.io/sol-y-cerveza/privacidad.html` (`web/public/privacidad.html`; the same link as "Privacidad" in the app, `PRIVACY_URL` in `web/src/map/privacyLink.ts`) |
 | Support URL | `https://github.com/isroma/sol-y-cerveza/issues` |
 | Marketing URL | `https://isroma.github.io/sol-y-cerveza/` |
 | Copyright (App Store) | © 2026 isroma |

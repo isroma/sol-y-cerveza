@@ -11,7 +11,7 @@
       content="Qué datos usa Sol y Cerveza, para qué y cómo ejercer tus derechos."
     />
     <!-- The privacy policy: the single source of truth (README.md, Privacy).
-         Plain text with the app's tokens (docs/design/README.md); no script.
+         Plain text with the app's tokens (docs/design/README.md); one script, for the way back.
          Keep it true when what the app stores or sends, what the API keeps or
          the providers it loads change. -->
     <style>
@@ -98,7 +98,7 @@
   </head>
   <body>
     <main>
-      <a class="back" href="./">← Volver al mapa</a>
+      <a class="back" id="back" href="./">← Volver al mapa</a>
       <header>
         <img src="./favicon.svg?v=2" alt="" />
         <h1>Privacidad</h1>
@@ -227,5 +227,15 @@
 
       <p class="updated">Última actualización: 10 de diciembre de 2026.</p>
     </main>
+    <script>
+      // Came from the map: go back to it as it was (venue and time live in
+      // its URL) instead of opening it afresh.
+      document.getElementById('back').addEventListener('click', (event) => {
+        const app = new URL('./', location.href).href
+        if (!document.referrer.startsWith(app)) return
+        event.preventDefault()
+        history.back()
+      })
+    </script>
   </body>
 </html>
