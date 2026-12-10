@@ -3,7 +3,7 @@
  * fix arrived (`located`), location was refused (`refused`), or it was
  * never asked (`new`). The map asks as it opens unless the visitor refused
  * (useLocate, opensOnUser); the locate button always asks again. It holds
- * no identifier or position and is never sent (README, Privacy). Storage
+ * no identifier or position and is never sent (privacidad.html). Storage
  * that is off or throws counts as `refused`, so a private window isn't
  * asked on every load.
  */

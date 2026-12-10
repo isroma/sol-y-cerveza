@@ -2,7 +2,7 @@
 
 The single place for what the App Store and Google Play ask: listing text, the location permission, the privacy answers and the screenshots. Copy from here into App Store Connect and the Play Console; don't edit a console without updating this file in the same PR.
 
-Three things must say the same: this file, the iOS privacy manifest (`web/ios/App/App/PrivacyInfo.xcprivacy`) and README's [Privacy](../README.md#privacy) section. When what the app stores, sends or what the API keeps changes, update all three together (the rule in CLAUDE.md already covers README).
+Three things must say the same: this file, the iOS privacy manifest (`web/ios/App/App/PrivacyInfo.xcprivacy`) and the privacy page ([`web/public/privacidad.html`](../web/public/privacidad.html)). When what the app stores, sends or what the API keeps changes, update all three together (the rule in CLAUDE.md already covers README).
 
 The listing text is visitor-facing, so it is in Spanish, like the app. The primary localisation is Spanish (Spain) on both stores.
 
@@ -15,12 +15,12 @@ The listing text is visitor-facing, so it is in Spanish, like the app. The prima
 | Primary language | Español (España) |
 | Category | App Store: Food & Drink (secondary: Travel). Play: Food & Drink |
 | Price | Free, no in-app purchases, no ads |
-| Privacy policy URL | `https://github.com/isroma/sol-y-cerveza#privacy` (README's Privacy section; the same link as "Privacidad" in the app, `PRIVACY_URL` in `web/src/map/MapControls.tsx`) |
+| Privacy policy URL | `https://isroma.github.io/sol-y-cerveza/privacidad.html` (`web/public/privacidad.html`; the same link as "Privacidad" in the app, `PRIVACY_URL` in `web/src/map/MapControls.tsx`) |
 | Support URL | `https://github.com/isroma/sol-y-cerveza/issues` |
 | Marketing URL | `https://isroma.github.io/sol-y-cerveza/` |
 | Copyright (App Store) | © 2026 isroma |
 
-The privacy policy anchor comes from the `## Privacy` heading; renaming that heading breaks both store listings and the app's link.
+Renaming or moving `privacidad.html` breaks both store listings and the app's link.
 
 ## Listing text
 
@@ -69,7 +69,7 @@ What the apps request (checked for #621; recheck when a plugin is added):
 
 ## Privacy answers
 
-What the apps send, from README's Privacy section:
+What the apps send, from the privacy page:
 
 - **Location**: stays on the device. Neither store counts data processed only on the device as collected.
 - **Anonymous usage counters** (`POST /v1/events`, [ADR-0013](adr/0013-anonymous-usage-counters.md)): daily totals of allowlisted events, with no identifier, IP address or anything that ties one count to another.
@@ -98,7 +98,7 @@ What the apps send, from README's Privacy section:
 - **Does your app collect or share any of the required user data types?** Yes.
 - **Is all of the user data collected by your app encrypted in transit?** Yes (HTTPS only).
 - **Which of the following methods of account creation does your app support?** None. Owner mode is the maintainer's tool on the website (`/admin`), not reachable from the app.
-- **Can users request that their data is deleted?** Yes, through the repository's issues (README's Privacy section). Play's deletion URL is required only for apps with accounts.
+- **Can users request that their data is deleted?** Yes, through the repository's issues (the privacy page). Play's deletion URL is required only for apps with accounts.
 - **Data types**:
 
   | Category → type | Collected | Shared | Processed ephemerally | Required or optional | Purposes |

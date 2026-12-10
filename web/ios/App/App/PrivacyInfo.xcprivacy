@@ -2,8 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
   The app's privacy manifest. docs/store-listing.md explains every entry and
-  keeps it in step with the App Store "App Privacy" answers and README's
-  Privacy section: change all three together.
+  keeps it in step with the App Store "App Privacy" answers and the privacy
+  page (web/public/privacidad.html): change all three together.
 -->
 <plist version="1.0">
 <dict>

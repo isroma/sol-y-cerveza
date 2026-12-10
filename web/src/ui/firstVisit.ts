@@ -1,8 +1,8 @@
 /**
  * The first visit's guided tour (issue #547, Tour.tsx). A first visit is one
  * whose browser has no `tourSeen` flag; the flag is written as the tour
- * opens, so it shows on one visit only. It holds no identifier (README,
- * Privacy). Storage that throws or is off: no tour.
+ * opens, so it shows on one visit only. It holds no identifier
+ * (privacidad.html). Storage that throws or is off: no tour.
  */
 const KEY = 'solycerveza.tourSeen'
 
