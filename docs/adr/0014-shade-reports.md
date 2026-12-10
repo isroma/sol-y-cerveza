@@ -34,7 +34,7 @@ The product decision "No weather" stands for what the app shows: no clouds, fore
 
 ## Consequences
 
-- The Worker makes one outbound call to `api.open-meteo.com` at most every 15 minutes, only when a shade report arrives. It sends a fixed position and nothing about the visitor. README.md's Privacy section lists it, and the API credits Open-Meteo (CC BY 4.0).
+- The Worker makes one outbound call to `api.open-meteo.com` at most every 15 minutes, only when a shade report arrives. It sends a fixed position and nothing about the visitor. The privacy page (then README.md's Privacy section) lists it, and the API credits Open-Meteo (CC BY 4.0).
 - One additive migration: `kind` on `sun_reports` (default `sun`) and the `shade_rejections` table.
 - `terraces.json` gains an optional `shade_corrections` list; `sun_corrections.csv` gains a `kind` column (missing means `sun`).
 - If Open-Meteo stops answering, shade reports are refused and nothing else changes.

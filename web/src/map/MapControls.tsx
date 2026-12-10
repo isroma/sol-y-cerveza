@@ -16,8 +16,13 @@ import {
 } from '../ui/icons.tsx'
 import { useLocate } from './useLocate.ts'
 
-/** What the app stores and sends, in the README; kept out of the UI on purpose (owner, 2026-11-26). */
-export const PRIVACY_URL = 'https://github.com/isroma/sol-y-cerveza#privacy'
+/**
+ * The privacy policy, a static page of the site (public/privacidad.html).
+ * Absolute, so the iOS and Android apps open it in the system browser; the
+ * store listings use the same URL (docs/store-listing.md).
+ */
+export const PRIVACY_URL =
+  'https://isroma.github.io/sol-y-cerveza/privacidad.html'
 
 type Props = {
   mapRef: RefObject<MapLibreMap | null>
