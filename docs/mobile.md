@@ -127,10 +127,26 @@ The API (prices, sun corrections, suggestions) is the live Worker whenever the a
 
 ## What CI builds
 
-`.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc` or the workflow, on the same paths on `main`, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. Both jobs build the web app and run `npx cap sync` for their platform, then:
+`.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc`, the workflow or `scripts/check-app-version.sh`, on the same paths on `main`, on every `v*` tag, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. The native jobs build the web app and run `npx cap sync` for their platform, then build with the CI build number:
 
+- `version` (Ubuntu): `scripts/check-app-version.sh` ([Versions](#versions)).
 - `android` (Ubuntu, JDK 21): `./gradlew assembleDebug`, and uploads the debug APK as the `sol-y-cerveza-debug-apk` artifact (kept 14 days). You can install it on a device or emulator with `adb install app-debug.apk`.
 - `ios` (macOS 26, the runner's default Xcode): `xcodebuild` for the iOS Simulator with code signing disabled. It checks that the project compiles. It does not produce an installable artifact.
+
+## Versions
+
+The app has one version and one build number, and neither is edited in the native projects:
+
+- **Version** (iOS `CFBundleShortVersionString`, Android `versionName`): `version` in `web/package.json`, `MAJOR.MINOR.PATCH`. Android's `app/build.gradle` reads it at build time. iOS can't, so `MARKETING_VERSION` in `project.pbxproj` is a copy that `npm version` keeps in step (the `version` script runs `web/scripts/sync-app-version.mjs`).
+- **Build number** (iOS `CFBundleVersion`, Android `versionCode`): the Mobile workflow's run number plus `BUILD_NUMBER_OFFSET` (`.github/workflows/mobile.yml`), passed as `CURRENT_PROJECT_VERSION=` to `xcodebuild` and `-PversionCode=` to Gradle. Run numbers only go up, so every CI build, a `v*` tag's included, gets a higher build number than the one before. Local builds are 1. If the run number ever restarts (the workflow renamed or recreated), raise the offset above the last build uploaded to the stores.
+
+To bump the version, from `web/` on a branch:
+
+```sh
+npm version minor --no-git-tag-version   # or patch, major, or an exact 1.2.0
+```
+
+It updates `package.json`, `package-lock.json` and `project.pbxproj`; commit them in a PR. `scripts/check-app-version.sh` (the Mobile workflow's `version` job) fails when the iOS copy differs from `package.json` or a native project stops reading these sources.
 
 ## Out of scope for now
 
