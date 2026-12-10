@@ -39,3 +39,18 @@ updates:
         patterns: ['*']
     commit-message:
       prefix: ci(deps)
+
+  # The Android shell: the Android Gradle plugin, the AndroidX versions in
+  # variables.gradle and the Gradle wrapper. Capacitor's own native code comes
+  # from node_modules and is bumped by the npm entry above. No `swift` entry:
+  # cap sync writes CapApp-SPM/Package.swift from @capacitor/ios, so a SwiftPM
+  # bump there would be undone by the next sync (#622).
+  - package-ecosystem: gradle
+    directory: /web/android
+    schedule:
+      interval: weekly
+    groups:
+      android-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: chore(deps)
