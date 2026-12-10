@@ -127,7 +127,7 @@ The API (prices, sun corrections, suggestions) is the live Worker whenever the a
 
 ## What CI builds
 
-`.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc`, the workflow or `scripts/check-app-version.sh`, on the same paths on `main`, on every `v*` tag, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. The native jobs build the web app and run `npx cap sync` for their platform, then build with the CI build number:
+`.github/workflows/mobile.yml` runs on every PR that touches `web/`, `.nvmrc`, the workflow or `scripts/check-app-version.sh`, on the same paths on `main`, on every `v*` tag, and by hand (Actions → Mobile → Run workflow). It is not a required check: native toolchains are slow and runner image updates can break them, so a red Mobile run doesn't block a web change, but fix it before the next mobile PR. The native jobs build the web app and run `npx cap sync` for their platform, fail if that changed any file in `web/android` or `web/ios` (a Capacitor or plugin bump committed without its `npx cap sync`), then build with the CI build number:
 
 - `version` (Ubuntu): `scripts/check-app-version.sh` ([Versions](#versions)).
 - `android` (Ubuntu, JDK 21): `./gradlew assembleDebug`, and uploads the debug APK as the `sol-y-cerveza-debug-apk` artifact (kept 14 days). You can install it on a device or emulator with `adb install app-debug.apk`.
@@ -153,4 +153,4 @@ It updates `package.json`, `package-lock.json` and `project.pbxproj`; commit the
 - Store distribution, which will need:
   - an Apple Developer Program membership, a distribution certificate and provisioning profile, and an App Store Connect record for the bundle ID;
   - a Google Play Console account and an upload keystore (Play App Signing), with the release build signed in CI from GitHub secrets;
-  - store listings, a privacy policy and the location permission justification (the iOS string is in `Info.plist`).
+  - store listings, a privacy policy and the location permission justification: ready in [store-listing.md](store-listing.md), with the privacy manifest (`ios/App/App/PrivacyInfo.xcprivacy`) and the Data safety answers.
