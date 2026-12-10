@@ -4,20 +4,38 @@ name: Mobile
 # Not a required check: native toolchains are slow and runner image updates can break them.
 on:
   pull_request:
-    paths: ['web/**', '.nvmrc', '.github/workflows/mobile.yml']
+    paths: ['web/**', '.nvmrc', '.github/workflows/mobile.yml', 'scripts/check-app-version.sh']
   push:
     branches: [main]
-    paths: ['web/**', '.nvmrc', '.github/workflows/mobile.yml']
+    # Path filters don't apply to tags: every v* tag builds.
+    tags: ['v*']
+    paths: ['web/**', '.nvmrc', '.github/workflows/mobile.yml', 'scripts/check-app-version.sh']
   workflow_dispatch:
 
 permissions:
   contents: read
+
+# The build number (iOS CFBundleVersion, Android versionCode) is this workflow's run number plus
+# an offset, so every build gets a higher one than the last. Raise the offset above the last
+# uploaded build if the run number ever restarts (a renamed or recreated workflow).
+env:
+  BUILD_NUMBER_OFFSET: 0
 
 concurrency:
   group: mobile-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
+  version:
+    name: version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: scripts/check-app-version.sh
+
   android:
     name: android
     runs-on: ubuntu-latest
@@ -54,7 +72,7 @@ jobs:
           fi
       - name: Build debug APK
         working-directory: web/android
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon -PversionCode=$((GITHUB_RUN_NUMBER + BUILD_NUMBER_OFFSET))
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: sol-y-cerveza-debug-apk
@@ -100,4 +118,5 @@ jobs:
             -configuration Debug \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO
+            CODE_SIGNING_ALLOWED=NO \
+            CURRENT_PROJECT_VERSION=$((GITHUB_RUN_NUMBER + BUILD_NUMBER_OFFSET))
