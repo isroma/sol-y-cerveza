@@ -15,14 +15,8 @@ import {
   PlusIcon,
 } from '../ui/icons.tsx'
 import { useLocate } from './useLocate.ts'
-
-/**
- * The privacy policy, a static page of the site (public/privacidad.html).
- * Absolute, so the iOS and Android apps open it in the system browser; the
- * store listings use the same URL (docs/store-listing.md).
- */
-export const PRIVACY_URL =
-  'https://isroma.github.io/sol-y-cerveza/privacidad.html'
+import { privacyLink } from './privacyLink.ts'
+import { isNativeApp } from '../native/systemBars.ts'
 
 type Props = {
   mapRef: RefObject<MapLibreMap | null>
@@ -233,9 +227,7 @@ function Legend({ attribution, leafOffTrees }: LegendProps) {
                 <li key={line}>{line}</li>
               ))}
               <li>
-                <a href={PRIVACY_URL} target="_blank" rel="noreferrer">
-                  Privacidad
-                </a>
+                <a {...privacyLink(isNativeApp())}>Privacidad</a>
               </li>
             </ul>
           </div>
