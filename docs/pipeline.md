@@ -150,7 +150,7 @@ It turns the admin's reviews into `pipeline/.cache/osm-review.osm`, a JOSM file 
 - corrected positions of OSM venue nodes (ways and their nodes are never moved);
 - new `leisure=outdoor_seating` nodes for terraces placed away from their venue, unless OSM already has one nearby.
 
-The owner checks the file in JOSM and uploads it under their own OSM account; nothing uploads automatically. Venues from Overture, the Junta or `review:` go in only with `--add`, after a survey, because those licences don't allow copying into OSM. Running it again is safe: anything OSM already has is left out.
+The owner checks the file in JOSM and uploads it under their own OSM account; nothing uploads automatically. Venues from Overture, the Junta or `review:` go in only with `--add`, after a survey, because those licences don't allow copying into OSM. Running it again is safe: anything OSM already has is left out. Uploads stay in JOSM rather than going through the OSM API, and only edits with survey or orthophoto evidence qualify: [ADR-0016](adr/0016-osm-upload-stays-in-josm.md).
 
 ## Files in `pipeline/data/`
 
