@@ -43,6 +43,15 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync android
+      # A Capacitor bump must come with the files `npx cap sync` writes (#622).
+      - name: Check the native project is in sync
+        run: |
+          if [ -n "$(git status --porcelain -- android)" ]; then
+            git status --short -- android
+            git diff -- android
+            echo "::error::web/android differs from what 'npx cap sync android' writes. Run 'cd web && npm run build && npx cap sync' and commit the result."
+            exit 1
+          fi
       - name: Build debug APK
         working-directory: web/android
         run: ./gradlew assembleDebug --no-daemon
@@ -73,6 +82,15 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npx cap sync ios
+      # A Capacitor bump must come with the files `npx cap sync` writes (#622).
+      - name: Check the native project is in sync
+        run: |
+          if [ -n "$(git status --porcelain -- ios)" ]; then
+            git status --short -- ios
+            git diff -- ios
+            echo "::error::web/ios differs from what 'npx cap sync ios' writes. Run 'cd web && npm run build && npx cap sync' and commit the result."
+            exit 1
+          fi
       - name: Build for the iOS Simulator (no signing)
         working-directory: web/ios/App
         run: |
