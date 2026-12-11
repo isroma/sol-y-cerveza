@@ -103,7 +103,7 @@ describe('the publish allow-list', () => {
 // presses Publish.
 describe('publish paths', () => {
   it('runs from the repository root', () => {
-    expect(existsSync(join(REPO_ROOT, 'CLAUDE.md'))).toBe(true)
+    expect(existsSync(join(REPO_ROOT, 'AGENTS.md'))).toBe(true)
     expect(existsSync(join(REPO_ROOT, 'web', 'package.json'))).toBe(true)
     expect(existsSync(join(REPO_ROOT, 'pipeline', 'pyproject.toml'))).toBe(true)
   })

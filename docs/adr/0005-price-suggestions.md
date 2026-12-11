@@ -10,7 +10,7 @@
 
 ## Context
 
-The app shows a typical beer price per venue: a caña (draught) and tercios (33 cl bottles) by brand. No open dataset has bar prices. A probe of the 141 known venue websites (2026-11-23) found 0 published beer prices. Google Maps, TripAdvisor, Instagram and delivery apps have prices but forbid scraping and redistribution (see CLAUDE.md, "Data and licensing").
+The app shows a typical beer price per venue: a caña (draught) and tercios (33 cl bottles) by brand. No open dataset has bar prices. A probe of the 141 known venue websites (2026-11-23) found 0 published beer prices. Google Maps, TripAdvisor, Instagram and delivery apps have prices but forbid scraping and redistribution (see AGENTS.md, "Data and licensing").
 
 ## Decision
 

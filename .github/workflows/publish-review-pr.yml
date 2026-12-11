@@ -124,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     # Move PUBLISH_TOKEN here as an environment secret and limit the environment's
-    # deployment branches to main (CLAUDE.md, Admin). Until then the repository
+    # deployment branches to main (AGENTS.md, Admin). Until then the repository
     # secret of the same name is used.
     environment:
       name: publish
@@ -150,7 +150,7 @@ jobs:
         if: needs.verify.outputs.action == 'open'
         run: |
           if [ -z "$GH_TOKEN" ]; then
-            echo "::error::Add the PUBLISH_TOKEN secret (see CLAUDE.md, Admin)."
+            echo "::error::Add the PUBLISH_TOKEN secret (see AGENTS.md, Admin)."
             exit 1
           fi
           pr=$(gh pr list -R "$REPO" --head "$BRANCH" --state open --json url -q '.[0].url')

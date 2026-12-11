@@ -8,7 +8,7 @@ Thanks for helping. Sol y Cerveza is a small, single-maintainer project, so the 
 | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Fix a venue, a terrace, a price or the sun | No GitHub needed: in [the app](https://isroma.github.io/sol-y-cerveza/), open the venue and use **Sugerir un cambio**, or add a missing bar with **¿Falta un bar? Añádelo**. The owner reviews it.                                             |
 | Report a bug                               | Open a [bug report](https://github.com/isroma/sol-y-cerveza/issues/new?template=bug.yml). For a wrong sun or shade, say the venue, the day and time, and what you saw.                                                                         |
-| Suggest a feature                          | Read [Product decisions](CLAUDE.md#product-decisions-owner-2026-11-23) first (some ideas are settled or parked), then open a [feature request](https://github.com/isroma/sol-y-cerveza/issues/new?template=feature.yml).                       |
+| Suggest a feature                          | Read [Product decisions](AGENTS.md#product-decisions-owner-2026-11-23) first (some ideas are settled or parked), then open a [feature request](https://github.com/isroma/sol-y-cerveza/issues/new?template=feature.yml).                       |
 | Write code or docs                         | Pick an issue, ideally one labelled [`good first issue`](https://github.com/isroma/sol-y-cerveza/labels/good%20first%20issue) or [`help wanted`](https://github.com/isroma/sol-y-cerveza/labels/help%20wanted), and follow the workflow below. |
 | Report a security problem                  | Privately, as [SECURITY.md](SECURITY.md) says. Never in a public issue.                                                                                                                                                                        |
 
@@ -81,7 +81,7 @@ Add or update tests with your change: tests sit next to the code (`foo.ts` → `
 
 ## For AI agents
 
-Most changes here are made by AI coding agents. [CLAUDE.md](CLAUDE.md) is their full guide (architecture, invariants, workflow, quality gates); this page is the same rules for people, and where the two ever differ, CLAUDE.md wins. Agents also:
+Most changes here are made by AI coding agents. [AGENTS.md](AGENTS.md) is their full guide (architecture, invariants, workflow, quality gates); this page is the same rules for people, and where the two ever differ, AGENTS.md wins. Agents also:
 
 - enable auto-merge on their PRs (`gh pr merge <n> --auto --squash`), so a PR merges once its checks pass;
 - since they can't upload images through the GitHub web UI, commit screenshots to the `pr-screenshots` branch under `<issue>/` (`before-desktop.png`, `after-phone.png`, …) and link them from `https://raw.githubusercontent.com/isroma/sol-y-cerveza/pr-screenshots/<issue>/`.

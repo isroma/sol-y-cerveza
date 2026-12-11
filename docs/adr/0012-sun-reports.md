@@ -39,7 +39,7 @@ This changes one invariant: sun reports, like prices, are shown on consensus wit
 
 - **Shade reports too:** rejected. Shade can be weather, which the app deliberately ignores, so a shade report can't be told apart from a cloud.
 - **Requiring the visitor's location:** rejected for now. It would need a permission prompt, would still be spoofable, and would turn away visitors who decline. The venue's published position, the caps and the consensus carry the load instead.
-- **Applying corrections to the dataset automatically:** rejected. `terraces.json` is built offline and changes only through the owner's Publish (CLAUDE.md invariants); corrections are served by the API, beside the data.
+- **Applying corrections to the dataset automatically:** rejected. `terraces.json` is built offline and changes only through the owner's Publish (AGENTS.md invariants); corrections are served by the API, beside the data.
 - **Threshold 5, as prices:** rejected for the reason in decision 5: reports per slice and season are too thin to reach it.
 
 ## Follow-ups (not built)

@@ -2,7 +2,7 @@
 
 The single place for what the App Store and Google Play ask: listing text, the location permission, the privacy answers and the screenshots. Copy from here into App Store Connect and the Play Console; don't edit a console without updating this file in the same PR.
 
-Three things must say the same: this file, the iOS privacy manifest (`web/ios/App/App/PrivacyInfo.xcprivacy`) and the privacy page ([`web/public/privacidad.html`](../web/public/privacidad.html)). When what the app stores, sends or what the API keeps changes, update all three together (the rule in CLAUDE.md already covers README).
+Three things must say the same: this file, the iOS privacy manifest (`web/ios/App/App/PrivacyInfo.xcprivacy`) and the privacy page ([`web/public/privacidad.html`](../web/public/privacidad.html)). When what the app stores, sends or what the API keeps changes, update all three together (the rule in AGENTS.md already covers README).
 
 The listing text is visitor-facing, so it is in Spanish, like the app. The primary localisation is Spanish (Spain) on both stores.
 

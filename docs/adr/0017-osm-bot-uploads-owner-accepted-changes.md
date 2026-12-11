@@ -39,7 +39,7 @@ The owner (2026-12-10) wants the upload automated because the data helps local m
 
 ## Consequences
 
-- CLAUDE.md's invariant changes from "nothing uploads to OSM automatically" to: only the `OSM upload` workflow, only owner-accepted terrace changes, only while the owner has it on.
+- AGENTS.md's invariant changes from "nothing uploads to OSM automatically" to: only the `OSM upload` workflow, only owner-accepted terrace changes, only while the owner has it on.
 - The owner has three one-time tasks (bot account, wiki page, forum post) and answers the community afterwards. [docs/pipeline.md](../pipeline.md#osm-upload) lists the steps.
 - `solycerveza.osm_upload` reuses `osm_export`'s planning; JOSM stays the path for `no_terrace` tags and `--add` venues.
 - If the forum objects, the variable stays off and ADR-0016 applies again.

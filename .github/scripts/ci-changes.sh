@@ -25,7 +25,7 @@
 #   api/**                        api
 #   pipeline/**                   pipeline (web/ reads pipeline/ only from the
 #                                          admin dev server at runtime, never in tests)
-#   anything else                 none     README, CLAUDE.md, LICENSE, docs/, .claude/
+#   anything else                 none     README, AGENTS.md, LICENSE, docs/, .claude/
 set -euo pipefail
 
 web=false e2e=false api=false pipeline=false

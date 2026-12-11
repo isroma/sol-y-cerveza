@@ -54,12 +54,12 @@ The open issues are the list: [issues](https://github.com/isroma/sol-y-cerveza/i
 
 ## Decided and parked
 
-The settled decisions (today only, no weather) and the parked ones (accessibility pass, more cities) are in [CLAUDE.md](../CLAUDE.md), "Product decisions". Don't propose or start them unless the owner asks.
+The settled decisions (today only, no weather) and the parked ones (accessibility pass, more cities) are in [AGENTS.md](../AGENTS.md), "Product decisions". Don't propose or start them unless the owner asks.
 
 ## How to iterate
 
 - One issue, one small PR, auto-merge on green: keep it.
-- Every UI change is checked at desktop and phone width (CLAUDE.md), and by the smoke tests.
+- Every UI change is checked at desktop and phone width (AGENTS.md), and by the smoke tests.
 - Product choices that change what the app claims (trees, price trust rules) get an ADR first.
 - Measure before optimising: record bundle sizes in the PR that changes them.
 
