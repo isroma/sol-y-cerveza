@@ -30,7 +30,7 @@ jobs:
   #   web/** otherwise               web, e2e
   #   api/**                         api
   #   pipeline/**                    pipeline
-  #   anything else (docs/, README.md, CLAUDE.md, ...)   none
+  #   anything else (docs/, README.md, AGENTS.md, ...)   none
   # Pushes to main run everything. A PR is diffed as the merge commit GitHub
   # tests (HEAD) against its first parent, the base it merges into; if that
   # diff can't be computed, everything runs. Jobs run unless an output is

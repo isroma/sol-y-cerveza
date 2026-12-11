@@ -24,7 +24,7 @@ What we found:
 
 1. **Keep JOSM.** The owner opens `osm-review.osm`, checks each change against the PNOA orthophoto (and their survey), fixes or drops what is wrong, and uploads under their own account. JOSM already does what an admin button would have to rebuild: per-object review, imagery side by side, the validator, conflict resolution against live OSM, the upload dialog with changeset tags, and the Reverter plugin.
 2. **No API upload in the admin, for now.** At tens of edits per batch it saves minutes and adds an OAuth app, a long-lived write token on the dev machine, and our own conflict handling. Revisit only if batches grow to hundreds per month **and** the owner asks.
-3. **Fully automatic upload is rejected.** It is an automated edit by OSM's definition, needing a documented and discussed bot account; it would break the CLAUDE.md invariant that a person checks every upload; and our evidence (reviews, orthophotos, Overture and Junta hints) is too uneven to push without a human looking at each object. It must never run in CI or the Worker.
+3. **Fully automatic upload is rejected.** It is an automated edit by OSM's definition, needing a documented and discussed bot account; it would break the AGENTS.md invariant that a person checks every upload; and our evidence (reviews, orthophotos, Overture and Junta hints) is too uneven to push without a human looking at each object. It must never run in CI or the Worker.
 4. **Which edits qualify.** An edit goes to OSM only with evidence the owner has seen themself:
 
    | Edit | Qualifies with |

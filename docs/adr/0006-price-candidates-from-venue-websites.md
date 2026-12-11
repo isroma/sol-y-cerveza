@@ -6,7 +6,7 @@
 
 ## Context
 
-The app shows a caña price and tercio prices by brand per venue (ADR-0005), and there are none yet: the owner seeds them by hand in the admin. Platforms that do list prices (Google, TheFork, delivery apps, social networks) are ruled out: their terms forbid scraping and storing their data (CLAUDE.md, "Data and licensing").
+The app shows a caña price and tercio prices by brand per venue (ADR-0005), and there are none yet: the owner seeds them by hand in the admin. Platforms that do list prices (Google, TheFork, delivery apps, social networks) are ruled out: their terms forbid scraping and storing their data (AGENTS.md, "Data and licensing").
 
 A venue's own website is different. The venue publishes it to tell the public its prices, and a price is a fact. About 141 venues have their own site in OSM or Overture. A probe on 2026-11-23 loaded 88 of them and found no beer prices in the HTML (ADR-0005), and many Spanish bars publish their carta as a PDF or a photo. So the yield will be small. Reading the sites by hand, though, is slow, and they change.
 
