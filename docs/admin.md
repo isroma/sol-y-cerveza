@@ -129,14 +129,14 @@ Both answers go straight to the API (`POST /v1/admin/sun/resolve`) and count at 
 
 The copy only adds rows: a row already in the file is never rewritten or removed. Undoing an accept means deleting its row from the CSV by hand, but the next copy puts it back while the report is still accepted in the API (for a year), so undoing one is not supported from the admin yet.
 
-- **Accept** (**Y**): the report is confirmed. The app shows sun in that slice of sky (5° either side of each sighting, down to the altitude seen less a 2° margin, that season) without "~", and the report is recorded in `sun_corrections.csv` for Publish.
+- **Accept** (**Y**): the report is confirmed. The app shows sun in that slice of sky (5° either side of each sighting, down to the altitude seen less a 2° margin, that season) without "~", and the report is recorded in `sun_corrections.csv` for Publish. Where the model is at least 10° above the sighting, the app also clears the rest of that obstacle, up to 45° either way ([ADR-0018](adr/0018-sun-reports-span-contradicted-obstacles.md)), so one report can add hours of sun.
 - **Reject** (**N**): the reports stop counting, and that slice of sky is blocked for the venue in that season for a year, so new reports there don't count either.
 - **Skip** (**S**): leave it for later.
 
 The routine:
 
 1. Read the sightings against the model. A tree crown or awning the LiDAR saw that is gone, or a thin obstacle the surface model makes too wide: **Accept**.
-2. The model is far above the sun in that direction and the terrace gets little sun all day (it may also be in **Needs a look**): the terrace pin is probably wrong (against a wall, under a crown) rather than one obstacle. **Move the pin** in the panel opens the venue in To review; fix the pin as in [Fixing a terrace](#fixing-a-terrace) and Publish. The new horizon comes with the build; then reject the report, or leave it pending if it still holds.
+2. The model is far above the sun in that direction and the terrace gets little sun all day (it may also be in **Needs a look**): the terrace pin is probably wrong (against a wall, under a crown) rather than one obstacle. Accepting would clear the whole phantom obstacle (ADR-0018), a guess about the real sky; a better pin gives the real one. **Move the pin** in the panel opens the venue in To review; fix the pin as in [Fixing a terrace](#fixing-a-terrace) and Publish. The new horizon comes with the build; then reject the report, or leave it pending if it still holds.
 3. A report that makes no sense (a narrow street at an altitude its walls can't let through): **Reject**.
 
 ## Machine proposals

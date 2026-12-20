@@ -6,6 +6,7 @@
 - Issue: #364
 - Amended (2026-11-27, #527): shade reports are accepted too, when the weather at that moment shows the sun was out ([ADR-0014](0014-shade-reports.md)). Decision 1 and the rejected "Shade reports too" below describe the state before that.
 - Amended (2026-11-27, #535): in the leaf-on season a cap that contradicts a deciduous crown applies across the whole crown, down to the leaf-off horizon there ([ADR-0015](0015-sun-reports-span-deciduous-crowns.md)).
+- Amended (2026-12-20): a cap at least 10° below the model clears the rest of the obstacle it contradicts, up to 45° either way ([ADR-0018](0018-sun-reports-span-contradicted-obstacles.md)).
 
 ## Context
 
