@@ -228,7 +228,8 @@ describe("visitors' sun corrections", () => {
       leafOff: true,
       from: 160,
       to: 200,
-      altitude: 200,
+      // Close under the model: the cap stays in its slice (ADR-0018).
+      altitude: 250,
       ...patch,
     })
 
@@ -320,10 +321,36 @@ describe("visitors' sun corrections", () => {
     expect(gained.every((i) => approximate[i])).toBe(true)
   })
 
+  it('spreads a report far below the model across the obstacle (ADR-0018)', () => {
+    // The model sees an 85° wall to the south-west (a pin against a facade);
+    // visitors saw sun at 15:45 on the solstice: azimuth 214°, 19° up.
+    const walled: Terrace = {
+      ...plazaAlta,
+      horizon: horizonFromRuns([
+        [0, 359, 50],
+        [150, 300, 850],
+      ]),
+    }
+    const report = sunCorrection({
+      venueId: walled.id,
+      leafOff: true,
+      from: 209,
+      to: 219,
+      altitude: 170,
+    })
+    const day = venueDay(walled, winter, [report])
+    // Sun from about 13:00 until sunset, not just around 15:45; before
+    // that the sun is more than 45° from the report.
+    for (const clock of ['13:30', '15:45', '17:30'])
+      expect(venueStatus(day, parseClock(clock) ?? 0).state).toBe('sun')
+    expect(venueStatus(day, parseClock('12:00') ?? 0).state).toBe('shade')
+    expect(venueStatus(day, parseClock('17:30') ?? 0).byVisitors).toBe(true)
+  })
+
   describe("the record's own accepted corrections", () => {
     const accepted: Terrace = {
       ...shady,
-      sun_corrections: [{ leaf_off: true, from: 160, to: 200, altitude: 200 }],
+      sun_corrections: [{ leaf_off: true, from: 160, to: 200, altitude: 250 }],
     }
 
     it('apply as plain sun without any from the API', () => {
@@ -350,7 +377,7 @@ describe("visitors' sun corrections", () => {
       const narrow: Terrace = {
         ...shady,
         sun_corrections: [
-          { leaf_off: true, from: 175, to: 190, altitude: 200 },
+          { leaf_off: true, from: 175, to: 190, altitude: 250 },
         ],
       }
       const merged = venueDay(narrow, winter, [south()])

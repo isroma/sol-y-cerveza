@@ -170,6 +170,38 @@ export type CorrectedHorizons = {
 /** A bin is deciduous crown when the leaf-off twin is at least this much lower (tenths, ADR-0015). */
 export const CROWN_MIN_DROP = 10
 
+/** Whether `bin` is deciduous crown: `bare` at least CROWN_MIN_DROP below `horizon`. */
+function isCrown(
+  horizon: readonly number[],
+  bare: readonly number[],
+  bin: number,
+): boolean {
+  const model = horizon[bin]
+  const leafless = bare[bin]
+  return (
+    model !== undefined &&
+    leafless !== undefined &&
+    leafless + CROWN_MIN_DROP <= model
+  )
+}
+
+/** One-bin caps at each bin's altitude, sorted, with the cap's season and `confirmed`. */
+function binCaps(
+  bins: ReadonlySet<number>,
+  altitude: (bin: number) => number,
+  cap: HorizonCap,
+): HorizonCap[] {
+  return [...bins]
+    .sort((a, b) => a - b)
+    .map((bin) => ({
+      leafOff: cap.leafOff,
+      from: bin,
+      to: bin,
+      altitude: altitude(bin),
+      confirmed: cap.confirmed,
+    }))
+}
+
 /**
  * The caps a leaf-on sun cap adds across the deciduous crowns it contradicts
  * (ADR-0015): every crown bin (`bare` at least CROWN_MIN_DROP below
@@ -181,15 +213,7 @@ export function crownSpans(
   bare: readonly number[],
   cap: HorizonCap,
 ): HorizonCap[] {
-  const crown = (bin: number) => {
-    const model = horizon[bin]
-    const leafless = bare[bin]
-    return (
-      model !== undefined &&
-      leafless !== undefined &&
-      leafless + CROWN_MIN_DROP <= model
-    )
-  }
+  const crown = (bin: number) => isCrown(horizon, bare, bin)
   const spanned = new Set<number>()
   const visit = (start: number) => {
     // Walk both ways from a contradicted crown bin while the crown goes on.
@@ -206,21 +230,97 @@ export function crownSpans(
     const model = horizon[bin]
     if (model !== undefined && cap.altitude < model && crown(bin)) visit(bin)
   }
-  return [...spanned]
-    .sort((a, b) => a - b)
-    .map((bin) => ({
-      leafOff: false,
-      from: bin,
-      to: bin,
-      altitude: bare[bin] ?? 0,
-      confirmed: cap.confirmed,
-    }))
+  return binCaps(spanned, (bin) => bare[bin] ?? 0, { ...cap, leafOff: false })
+}
+
+/**
+ * A sun cap at least this far (tenths) below the model contradicts the
+ * obstacle itself, not just where its edge is (ADR-0018).
+ */
+export const OBSTACLE_MIN_GAP = 100
+/** A step this large (tenths) between neighbouring bins starts another obstacle. */
+export const OBSTACLE_MAX_STEP = 30
+/** How far (bins) an obstacle span reaches each way from a contradicted bin. */
+export const OBSTACLE_MAX_REACH = 45
+
+/** The bins from `start` one way (`step` ±1) along the same obstacle. */
+function walkObstacle(
+  horizon: readonly number[],
+  start: number,
+  step: number,
+  blocks: (bin: number) => boolean,
+): number[] {
+  const bins: number[] = []
+  let previous = horizon[start] ?? 0
+  for (let n = 0; n <= OBSTACLE_MAX_REACH; n++) {
+    const bin = (start + step * n + 360) % 360
+    const model = horizon[bin]
+    if (model === undefined || !blocks(bin)) break
+    if (Math.abs(model - previous) > OBSTACLE_MAX_STEP) break
+    bins.push(bin)
+    previous = model
+  }
+  return bins
+}
+
+/**
+ * The caps a sun cap adds across the obstacle it contradicts (ADR-0018):
+ * where the cap is at least OBSTACLE_MIN_GAP below the model, the model's
+ * obstacle there is taken as not there, so every bin of it (connected, still
+ * above the cap, without a jump of more than OBSTACLE_MAX_STEP, at most
+ * OBSTACLE_MAX_REACH away) gets a one-bin cap at 0, with the cap's season and
+ * `confirmed`. `excluded` bins (crowns, floors) are neither spanned nor
+ * crossed.
+ */
+export function obstacleSpans(
+  horizon: readonly number[],
+  cap: HorizonCap,
+  excluded: (bin: number) => boolean = () => false,
+): HorizonCap[] {
+  const blocks = (bin: number) =>
+    !excluded(bin) && (horizon[bin] ?? 0) > cap.altitude
+  const spanned = new Set<number>()
+  for (const start of runBins(cap.from, cap.to)) {
+    const model = horizon[start]
+    if (model === undefined || model - cap.altitude < OBSTACLE_MIN_GAP) continue
+    if (!blocks(start)) continue
+    for (const step of [1, -1])
+      for (const bin of walkObstacle(horizon, start, step, blocks))
+        spanned.add(bin)
+  }
+  return binCaps(spanned, () => 0, cap)
+}
+
+/**
+ * The caps that spread a season's sun caps: across deciduous crowns in leaf
+ * (ADR-0015, with `bare`), and across the other obstacles they contradict
+ * (ADR-0018), away from crowns and from the season's shade floors.
+ */
+function spans(
+  horizon: readonly number[],
+  season: readonly HorizonCap[],
+  bare: readonly number[] | null,
+): HorizonCap[] {
+  const caps = season.filter((c) => !c.floor)
+  const floored = new Set(
+    season.filter((c) => c.floor).flatMap((c) => runBins(c.from, c.to)),
+  )
+  const excluded = (bin: number) =>
+    floored.has(bin) || (bare !== null && isCrown(horizon, bare, bin))
+  const crowns =
+    bare === null ? [] : caps.flatMap((c) => crownSpans(horizon, bare, c))
+  return [
+    ...crowns,
+    ...caps.flatMap((c) => obstacleSpans(horizon, c, excluded)),
+  ]
 }
 
 /**
  * `bare` is the leaf-off twin of `horizon` (bareTwin in leafOff.ts): with it,
  * a leaf-on sun cap also lowers the whole deciduous crown it contradicts to
- * the leaf-off horizon (crownSpans, ADR-0015).
+ * the leaf-off horizon (crownSpans, ADR-0015). A sun cap far below the model
+ * also clears the rest of the obstacle it contradicts (obstacleSpans,
+ * ADR-0018).
  */
 export function correctHorizon(
   horizon: readonly number[],
@@ -230,15 +330,7 @@ export function correctHorizon(
 ): CorrectedHorizons | null {
   const season = corrections.filter((c) => c.leafOff === leafOff)
   if (season.length === 0) return null
-  const here =
-    leafOff || bare === null
-      ? season
-      : [
-          ...season,
-          ...season
-            .filter((c) => !c.floor)
-            .flatMap((c) => crownSpans(horizon, bare, c)),
-        ]
+  const here = [...season, ...spans(horizon, season, leafOff ? null : bare)]
   const all = [...horizon]
   const confirmed = [...horizon]
   let approximate = false

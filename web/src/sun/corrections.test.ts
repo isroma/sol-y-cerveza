@@ -3,6 +3,9 @@ import {
   correctHorizon,
   crownSpans,
   correctionsByVenue,
+  OBSTACLE_MAX_REACH,
+  OBSTACLE_MIN_GAP,
+  obstacleSpans,
   parseSunCorrections,
   runBins,
 } from './corrections.ts'
@@ -42,31 +45,32 @@ describe('runBins', () => {
 })
 
 describe('correctHorizon', () => {
+  // Models close above the caps: none spans an obstacle (ADR-0018).
   it('caps the run at the lower of the model and the correction', () => {
-    const horizon = flat(300)
+    const horizon = flat(280)
     horizon[171] = 150
     const corrected = correctHorizon(
       horizon,
       [correction({ from: 170, to: 172, altitude: 200 })],
       false,
     )
-    expect(corrected?.all.slice(169, 174)).toEqual([300, 200, 150, 200, 300])
+    expect(corrected?.all.slice(169, 174)).toEqual([280, 200, 150, 200, 280])
     // Unconfirmed: the confirmed horizon is the model's.
     expect(corrected?.confirmed?.slice(169, 174)).toEqual([
-      300, 300, 150, 300, 300,
+      280, 280, 150, 280, 280,
     ])
   })
 
   it('wraps a run across north', () => {
     const corrected = correctHorizon(
-      flat(300),
-      [correction({ from: 359, to: 0, altitude: 100 })],
+      flat(280),
+      [correction({ from: 359, to: 0, altitude: 200 })],
       false,
     )
-    expect(corrected?.all[358]).toBe(300)
-    expect(corrected?.all[359]).toBe(100)
-    expect(corrected?.all[0]).toBe(100)
-    expect(corrected?.all[1]).toBe(300)
+    expect(corrected?.all[358]).toBe(280)
+    expect(corrected?.all[359]).toBe(200)
+    expect(corrected?.all[0]).toBe(200)
+    expect(corrected?.all[1]).toBe(280)
   })
 
   it('counts a correction only in its own season', () => {
@@ -77,7 +81,7 @@ describe('correctHorizon', () => {
 
   it('has nothing approximate when every cap is confirmed', () => {
     const corrected = correctHorizon(
-      flat(300),
+      flat(280),
       [correction({ confirmed: true })],
       false,
     )
@@ -87,7 +91,7 @@ describe('correctHorizon', () => {
 
   it('takes the lower cap where a confirmed and a visitors run overlap', () => {
     const corrected = correctHorizon(
-      flat(300),
+      flat(280),
       [
         correction({ confirmed: true, altitude: 250 }),
         correction({ confirmed: false, altitude: 200 }),
@@ -193,13 +197,16 @@ describe('crown spans', () => {
   })
 
   it('stays in its slice without a crown, in leaf-off, or for a floor', () => {
-    const building = correctHorizon(leafOn, [cap], false, leafOn)
+    // A cap close to the model: no obstacle span either (ADR-0018).
+    const near = { ...cap, altitude: 550 }
+    const building = correctHorizon(leafOn, [near], false, leafOn)
     expect(building?.all[150]).toBe(600)
-    expect(building?.all[180]).toBe(250)
+    expect(building?.all[180]).toBe(550)
     expect(
-      correctHorizon(leafOn, [{ ...cap, leafOff: true }], true, bare)?.all[150],
+      correctHorizon(leafOn, [{ ...near, leafOff: true }], true, bare)
+        ?.all[150],
     ).toBe(600)
-    expect(correctHorizon(leafOn, [cap], false, null)?.all[150]).toBe(600)
+    expect(correctHorizon(leafOn, [near], false, null)?.all[150]).toBe(600)
     const floor = { ...cap, altitude: 700, floor: true }
     expect(correctHorizon(leafOn, [floor], false, bare)?.all[150]).toBe(600)
   })
@@ -211,5 +218,71 @@ describe('crown spans', () => {
     const result = correctHorizon(two, [cap], false, twoBare)
     expect(result?.all[230]).toBe(600)
     expect(crownSpans(two, twoBare, cap)).toHaveLength(61)
+  })
+
+  it('leaves the crown to the leaf-off horizon, not an obstacle span', () => {
+    expect(obstacleSpans(leafOn, cap, (bin) => leafOn[bin] === 600)).toEqual([])
+  })
+})
+
+// A cap far below the model clears the obstacle it contradicts (ADR-0018).
+describe('obstacle spans', () => {
+  /** A 60° block from 150 to 250, a gentle slope to 64° at 250, open sky elsewhere. */
+  const block = flat(0).map((v, bin) =>
+    bin >= 150 && bin <= 250 ? 600 + Math.max(0, bin - 210) : v,
+  )
+  const cap = {
+    leafOff: true,
+    from: 175,
+    to: 185,
+    altitude: 250,
+    confirmed: false,
+  }
+
+  it('clears the rest of the obstacle, approximately', () => {
+    const result = correctHorizon(block, [cap], true)
+    expect(result?.all[150]).toBe(0)
+    expect(result?.all[180]).toBe(0)
+    expect(result?.all[230]).toBe(0)
+    expect(result?.confirmed?.[180]).toBe(600)
+    expect(result?.confirmed?.[230]).toBe(620)
+  })
+
+  it('keeps a confirmed cap confirmed', () => {
+    const result = correctHorizon(block, [{ ...cap, confirmed: true }], true)
+    expect(result?.all[150]).toBe(0)
+    expect(result?.confirmed).toBeNull()
+  })
+
+  it('reaches at most OBSTACLE_MAX_REACH past the contradicted bins', () => {
+    const result = correctHorizon(flat(600), [cap], true)
+    expect(result?.all[185 + OBSTACLE_MAX_REACH]).toBe(0)
+    expect(result?.all[186 + OBSTACLE_MAX_REACH]).toBe(600)
+    expect(result?.all[175 - OBSTACLE_MAX_REACH]).toBe(0)
+    expect(result?.all[174 - OBSTACLE_MAX_REACH]).toBe(600)
+  })
+
+  it('stops where another obstacle starts', () => {
+    // A 70° tower from 200 on: a jump of 10°.
+    const tower = block.map((v, bin) => (bin >= 200 && bin <= 250 ? 700 : v))
+    const result = correctHorizon(tower, [cap], true)
+    expect(result?.all[199]).toBe(0)
+    expect(result?.all[200]).toBe(700)
+  })
+
+  it('stays in its slice when the cap is close to the model', () => {
+    const near = { ...cap, altitude: 600 - OBSTACLE_MIN_GAP + 1 }
+    const result = correctHorizon(block, [near], true)
+    expect(result?.all[180]).toBe(near.altitude)
+    expect(result?.all[150]).toBe(600)
+  })
+
+  it('does not clear a shade floor', () => {
+    const floor = { ...cap, from: 160, to: 162, altitude: 650, floor: true }
+    const result = correctHorizon(block, [cap, floor], true)
+    expect(result?.all[161]).toBe(650)
+    // The floor splits the obstacle: the span does not cross it.
+    expect(result?.all[155]).toBe(600)
+    expect(result?.all[170]).toBe(0)
   })
 })
