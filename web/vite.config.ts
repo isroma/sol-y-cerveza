@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import type { HtmlTagDescriptor, Plugin } from 'vite'
 import { defineConfig } from 'vitest/config'
@@ -5,6 +6,9 @@ import { reviewServer } from './plugins/admin/reviewServer.ts'
 import { maplibreCss } from './plugins/maplibreCss.ts'
 import { serviceWorker } from './plugins/serviceWorker.ts'
 import { BASEMAP_STYLE_URL } from './src/config.ts'
+
+/** The app's page; osm/index.html (the /osm/ list, ADR-0019) gets none of its hints. */
+const APP_PAGE = '/index.html'
 
 /**
  * The map is a lazy chunk (src/map/LazyMapView.tsx), so the browser would only
@@ -22,7 +26,8 @@ function preloadMapChunk(): Plugin {
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
-      handler(_html, { bundle }) {
+      handler(_html, { bundle, path }) {
+        if (path !== APP_PAGE) return []
         const chunk = Object.values(bundle ?? {}).find(
           (file) =>
             file.type === 'chunk' &&
@@ -33,7 +38,10 @@ function preloadMapChunk(): Plugin {
         // The map chunk and the chunks it imports (MapLibre's), except those
         // the entry already loads.
         const entry = Object.values(bundle ?? {}).find(
-          (file) => file.type === 'chunk' && file.isEntry,
+          (file) =>
+            file.type === 'chunk' &&
+            file.isEntry &&
+            file.facadeModuleId?.endsWith('/src/main.tsx'),
         )
         const loaded = new Set(
           entry?.type === 'chunk' ? [entry.fileName, ...entry.imports] : [],
@@ -121,8 +129,8 @@ function preconnectPricesApi(): Plugin {
     configResolved(config) {
       api = config.env['VITE_PRICES_API'] || undefined
     },
-    transformIndexHtml(): HtmlTagDescriptor[] {
-      if (!api) return []
+    transformIndexHtml(_html, { path }): HtmlTagDescriptor[] {
+      if (!api || path !== APP_PAGE) return []
       return [
         {
           tag: 'link',
@@ -157,6 +165,10 @@ export default defineConfig({
   ],
   build: {
     rolldownOptions: {
+      input: {
+        main: fileURLToPath(new URL('./index.html', import.meta.url)),
+        osm: fileURLToPath(new URL('./osm/index.html', import.meta.url)),
+      },
       output: {
         // Libraries in chunks of their own, apart from the app code that
         // changes with almost every deploy: a returning visitor (and the

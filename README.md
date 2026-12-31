@@ -102,6 +102,8 @@ Keep the page true: when what the app stores, sends or what the API keeps change
 
 Spotted a wrong or missing terrace? You don't need GitHub: open it in [the app](https://isroma.github.io/sol-y-cerveza/) and use **Sugerir un cambio**.
 
+Map in OpenStreetMap? [`/osm/`](https://isroma.github.io/sol-y-cerveza/osm/) lists the changes we've approved that OSM doesn't have yet (terraces, positions, closures), with links to edit each one. Check them on the ground first; nothing is uploaded to OSM automatically.
+
 For bugs, ideas and code, [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the workflow and the checks; issues labelled [`good first issue`](https://github.com/isroma/sol-y-cerveza/labels/good%20first%20issue) are a good start. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md), and security problems go privately through [SECURITY.md](SECURITY.md).
 
 ## Credits and license

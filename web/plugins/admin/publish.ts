@@ -27,12 +27,14 @@ export const PRICES = 'pipeline/data/venue_prices.csv'
 /** Accepted sun reports (issue #463); may not exist yet. */
 export const SUN = 'pipeline/data/sun_corrections.csv'
 export const DATA = 'web/public/data/terraces.json'
+/** Where the approved reviews differ from OSM, for the /osm/ page (ADR-0019). */
+export const OSM = 'web/public/data/osm.json'
 /**
  * Every file a Publish may change. The Publish review workflows
  * (.github/workflows/publish-review.yml, publish-review-pr.yml) refuse a
  * branch that changes anything else; publish.test.ts checks they list these.
  */
-export const PUBLISHED = [REVIEW, PRICES, SUN, DATA] as const
+export const PUBLISHED = [REVIEW, PRICES, SUN, DATA, OSM] as const
 /** The admin's own edits: without a change to one of them, a build ships nothing. */
 const EDITS = [REVIEW, PRICES, SUN] as const
 const BRANCH_PREFIX = 'data/venue-review-'
@@ -232,6 +234,21 @@ export async function withPhonePrices(
 }
 
 /**
+ * Rewrites data/osm.json (the /osm/ page) against live OSM. Overpass is often
+ * down: a failure keeps the last list, whose date says how old it is, and
+ * never stops the Publish.
+ */
+async function refreshOsmDiff(dir: string): Promise<void> {
+  await sh(join(dir, 'pipeline'), 'uv', [
+    'run',
+    '--quiet',
+    'python',
+    '-m',
+    'solycerveza.osm_diff',
+  ]).catch(() => '')
+}
+
+/**
  * Ships venue_review.csv, venue_prices.csv (with the owner's phone prices)
  * and sun_corrections.csv: rebuilds terraces.json in a temporary worktree of
  * origin/main (the checkout you work in is never touched), commits them with
@@ -286,6 +303,7 @@ async function publishReview(
       '-m',
       'solycerveza.build',
     ])
+    await refreshOsmDiff(dir)
     // Only the published files, and of those only the ones there (git add
     // refuses a path that matches nothing, e.g. no sun_corrections.csv yet).
     const present = PUBLISHED.filter((file) => existsSync(join(dir, file)))

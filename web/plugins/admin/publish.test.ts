@@ -11,7 +11,15 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { REPO_ROOT } from '../paths.ts'
-import { DATA, editsToShip, PRICES, PUBLISHED, REVIEW, SUN } from './publish.ts'
+import {
+  DATA,
+  editsToShip,
+  OSM,
+  PRICES,
+  PUBLISHED,
+  REVIEW,
+  SUN,
+} from './publish.ts'
 
 describe('editsToShip', () => {
   let dir = ''
@@ -92,7 +100,7 @@ describe('the publish allow-list', () => {
   }
 
   it('is the files Publish commits, in both workflows', () => {
-    expect(PUBLISHED).toEqual([REVIEW, PRICES, SUN, DATA])
+    expect(PUBLISHED).toEqual([REVIEW, PRICES, SUN, DATA, OSM])
     for (const workflow of ['publish-review.yml', 'publish-review-pr.yml'])
       expect(allowed(workflow), workflow).toEqual([...PUBLISHED].sort())
   })

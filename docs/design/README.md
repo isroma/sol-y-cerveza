@@ -296,6 +296,12 @@ Spacing follows a **4-point grid**, and every value comes from the tokens in `we
   3. "Mueve la hora y mira la sombra" (tilted 3D view with shadows)
   4. "También de noche" (dusk theme)
 
+### The OSM page (`/osm/`)
+
+- A plain text page like `privacidad.html`: 680 px column, "← Volver al mapa", the mark and an H1, a `highlight` summary box, then one H2 per kind with a `muted` count and what to do.
+- Each item: the name in bold, an optional `text-soft` detail line, then links in `sun-dark` (44 px tall) and the review date in `muted`.
+- Same layout at every width; the links wrap on phones.
+
 ### Do and don't
 
 - **Do** let the map breathe: one card at a time, badges over a quiet basemap.

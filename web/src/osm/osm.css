@@ -1,0 +1,108 @@
+/* /osm/: a plain text page like privacidad.html (docs/design/README.md §11). */
+@import '../styles/tokens.css';
+
+body {
+  margin: 0;
+  padding: var(--space-6) var(--space-4) 48px;
+}
+
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  line-height: 1.55;
+}
+
+a {
+  color: var(--sun-dark);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: var(--space-2) 0 var(--space-6);
+}
+
+header img {
+  width: var(--control);
+  height: var(--control);
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+h2 {
+  margin: var(--space-8) 0 var(--space-1);
+  font-size: 18px;
+}
+
+p {
+  margin: 0 0 var(--space-3);
+}
+
+.summary {
+  padding: var(--space-4);
+  border-radius: var(--radius-m);
+  background: var(--highlight);
+}
+
+.note,
+.todo,
+.reviewed,
+.updated {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.count {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.items {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.items li {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--line);
+}
+
+.detail {
+  color: var(--text-soft);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+}
+
+.links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control);
+  font-weight: 600;
+}
+
+.updated {
+  margin-top: var(--space-8);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
