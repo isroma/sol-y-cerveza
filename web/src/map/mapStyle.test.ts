@@ -45,6 +45,7 @@ describe('sunlitStyle', () => {
   it('drops POI icons and keeps the rest in order', () => {
     expect(style.layers.map((l) => l.id)).toEqual([
       'background',
+      'landcover_islands',
       'building-3d',
       'building-roof',
       'road_minor',
@@ -55,7 +56,7 @@ describe('sunlitStyle', () => {
   it('recolours known layers and keeps their other paint', () => {
     const building = style.layers.find((l) => l.id === 'building-3d')
     expect(building && 'paint' in building && building.paint).toMatchObject({
-      'fill-extrusion-color': '#F2E6D6',
+      'fill-extrusion-color': '#F3E0CA',
       'fill-extrusion-height': ['get', 'render_height'],
     })
   })
@@ -99,13 +100,27 @@ describe('sunlitStyle', () => {
         },
         { id: 'road_major_rail', type: 'line', source: 's', paint: {} },
       ],
-    }).layers.map((l) => ('paint' in l ? l.paint : undefined))
+    })
+      .layers.filter((l) => l.type === 'line')
+      .map((l) => l.paint)
     expect(roads).toEqual([
       { 'line-color': '#FFFFFF' },
       { 'line-color': '#E4D6C3' },
       { 'line-color': '#E6CFA8' },
       { 'line-color': '#D9CDBC' },
     ])
+  })
+
+  it('greens the river islands over the land, under the water', () => {
+    const ids = sunlitStyle({
+      ...base,
+      layers: [
+        ...base.layers.slice(0, 1),
+        { id: 'water', type: 'fill', source: 'x', 'source-layer': 'water' },
+      ],
+    }).layers.map((l) => l.id)
+    expect(ids).toEqual(['background', 'landcover_islands', 'water'])
+    expect(style.sources).toHaveProperty('landcover_islands')
   })
 
   it('keeps landmark labels as text only', () => {
@@ -137,12 +152,12 @@ describe('sunLight', () => {
   })
 
   it('shades walls facing away from the sun by day', () => {
-    expect(sunLight({ altitude: 40, azimuth: 250 }).intensity).toBe(0.4)
+    expect(sunLight({ altitude: 40, azimuth: 250 }).intensity).toBe(0.32)
   })
 
   it('is dim and cool at night', () => {
     const night = sunLight({ altitude: -10, azimuth: 0 })
-    expect(night.intensity).toBeLessThan(0.4)
+    expect(night.intensity).toBeLessThan(0.32)
     expect(night.color).toBe('#D5DAEC')
   })
 })
