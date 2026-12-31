@@ -1,9 +1,9 @@
 # ADR-0017: A documented bot uploads the owner's accepted venue changes to OSM
 
-- Status: accepted (2026-12-10)
+- Status: withdrawn (2026-12-31). The bot was never switched on: it uploaded nothing. The owner dropped it because the OSM community steps it needs (a wiki page and a forum discussion, which OSM doesn't allow an AI agent to write) outweigh a few dozen edits. Its code and workflow were removed; [ADR-0016](0016-osm-upload-stays-in-josm.md) stands in full again
 - Date: 2026-12-10
 - Issue: #630
-- Supersedes: [ADR-0016](0016-osm-upload-stays-in-josm.md) (decisions 2 and 3)
+- Would have superseded: [ADR-0016](0016-osm-upload-stays-in-josm.md) (decisions 2 and 3)
 
 ## Context
 
@@ -15,7 +15,7 @@ The owner (2026-12-10) wants the upload automated because the data helps local m
 
 1. **Follow the code of conduct, then automate.** Before the first upload the owner:
    - creates a separate OSM account for the job (e.g. `solycerveza_bot`) and states on its profile that it belongs to them;
-   - publishes the wiki page `Automated edits/<account>` from [docs/osm-bot.md](../osm-bot.md) and adds it to Category:Automated edits log;
+   - publishes the wiki page `Automated edits/<account>` from `docs/osm-bot.md` (removed) and adds it to Category:Automated edits log;
    - posts the plan on the OSM Community Forum (the Spanish section), answers the replies, and starts only if no objection is left open. There is no fixed waiting period; two weeks is the plan.
 2. **What the bot uploads.** Only what the owner accepted, in `pipeline/data/venue_review.csv`, for OSM venues reviewed as `terrace`:
    - `outdoor_seating=yes` on the venue;
@@ -40,6 +40,6 @@ The owner (2026-12-10) wants the upload automated because the data helps local m
 ## Consequences
 
 - AGENTS.md's invariant changes from "nothing uploads to OSM automatically" to: only the `OSM upload` workflow, only owner-accepted terrace changes, only while the owner has it on.
-- The owner has three one-time tasks (bot account, wiki page, forum post) and answers the community afterwards. [docs/pipeline.md](../pipeline.md#osm-upload) lists the steps.
+- The owner has three one-time tasks (bot account, wiki page, forum post) and answers the community afterwards. docs/pipeline.md (section removed) lists the steps.
 - `solycerveza.osm_upload` reuses `osm_export`'s planning; JOSM stays the path for `no_terrace` tags and `--add` venues.
 - If the forum objects, the variable stays off and ADR-0016 applies again.
