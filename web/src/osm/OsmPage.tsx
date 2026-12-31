@@ -49,7 +49,9 @@ export function OsmPage({
         persona o con la ortofoto antes de editar. Nada de esto se sube solo a
         OSM.
       </p>
+      <HowTo />
       <Body state={state} />
+      <ForTools />
       <p className="updated">
         Solo incluye locales de OSM y los que hemos añadido nosotros; los que
         solo conocemos por otras fuentes no aparecen, porque sus licencias no
@@ -113,5 +115,65 @@ function Item({ entry }: { entry: OsmItem }) {
         </span>
       </span>
     </li>
+  )
+}
+
+/** Steps for someone new to OSM. */
+function HowTo() {
+  return (
+    <>
+      <h2>Cómo ayudar</h2>
+      <ol className="steps">
+        <li>
+          Elige un cambio de la lista. <strong>Ver en el mapa</strong> te enseña
+          el sitio.
+        </li>
+        <li>
+          Compruébalo: pásate por allí o míralo en la ortofoto del PNOA, que el
+          editor de OSM ofrece como fondo.
+        </li>
+        <li>
+          Pulsa <strong>Editar en OSM</strong>. Necesitas una{' '}
+          <a href="https://www.openstreetmap.org/user/new">
+            cuenta de OpenStreetMap
+          </a>
+          , gratuita. Haz el cambio, guárdalo y descríbelo en una frase.
+        </li>
+        <li>
+          Si no estás seguro, deja una nota en el mapa de OSM para que lo mire
+          alguien de la zona.
+        </li>
+      </ol>
+      <p className="note">
+        La lista se actualiza cuando aprobamos cambios nuevos: lo que ya esté en
+        OSM desaparece entonces.
+      </p>
+    </>
+  )
+}
+
+/** The same list as JSON, for scripts and AI agents, and the rule for automated edits. */
+function ForTools() {
+  return (
+    <>
+      <h2>Para herramientas y agentes</h2>
+      <p>
+        La misma lista está en{' '}
+        <a href="../data/osm.json">
+          <code>osm.json</code>
+        </a>{' '}
+        (
+        <a href="https://github.com/isroma/sol-y-cerveza/blob/main/docs/data-contract.md#osmjson">
+          formato
+        </a>
+        ), para leerla con un script o un agente de IA. Las ediciones
+        automáticas en OSM, también las de un agente, tienen que seguir antes el{' '}
+        <a href="https://wiki.openstreetmap.org/wiki/Automated_Edits_code_of_conduct">
+          código de conducta de ediciones automatizadas
+        </a>
+        : un agente puede ayudarte a revisar la lista, pero cada edición la
+        comprueba y la guarda una persona.
+      </p>
+    </>
   )
 }

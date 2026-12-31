@@ -70,20 +70,33 @@ export const KINDS: readonly {
   },
 ]
 
+/** What the map link shows: the spot this item is about. */
+const PLACE_LABEL: Record<OsmKind, string> = {
+  terrace: 'Ver en el mapa',
+  seating: 'Ver dónde están las mesas',
+  move: 'Ver dónde debería estar',
+  no_terrace: 'Ver en el mapa',
+  closed: 'Ver en el mapa',
+  missing: 'Ver dónde está',
+}
+
 /** Links for one item on openstreetmap.org: the element, its editor, the place. */
 export function links(entry: OsmItem): { label: string; href: string }[] {
   const at = `${entry.lat}/${entry.lon}`
   const place = {
-    label: 'Ver el sitio',
+    label: PLACE_LABEL[entry.kind],
     href: `${OSM}/?mlat=${entry.lat}&mlon=${entry.lon}#map=20/${at}`,
   }
   if (!entry.osm) {
-    return [place, { label: 'Editar aquí', href: `${OSM}/edit#map=20/${at}` }]
+    return [
+      place,
+      { label: 'Añadirlo en OSM', href: `${OSM}/edit#map=20/${at}` },
+    ]
   }
   const [type, id] = entry.osm.split('/')
   return [
-    { label: 'Ver en OSM', href: `${OSM}/${entry.osm}` },
-    { label: 'Editar', href: `${OSM}/edit?${type}=${id}` },
+    { label: 'Ver ficha en OSM', href: `${OSM}/${entry.osm}` },
+    { label: 'Editar en OSM', href: `${OSM}/edit?${type}=${id}` },
     place,
   ]
 }

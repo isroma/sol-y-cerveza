@@ -8,10 +8,16 @@ describe('links', () => {
     expect(
       links({ kind: 'terrace', name: 'Bar', osm: 'node/5', ...place }),
     ).toEqual([
-      { label: 'Ver en OSM', href: 'https://www.openstreetmap.org/node/5' },
-      { label: 'Editar', href: 'https://www.openstreetmap.org/edit?node=5' },
       {
-        label: 'Ver el sitio',
+        label: 'Ver ficha en OSM',
+        href: 'https://www.openstreetmap.org/node/5',
+      },
+      {
+        label: 'Editar en OSM',
+        href: 'https://www.openstreetmap.org/edit?node=5',
+      },
+      {
+        label: 'Ver en el mapa',
         href: 'https://www.openstreetmap.org/?mlat=38.8787&mlon=-6.9554#map=20/38.8787/-6.9554',
       },
     ])
@@ -24,6 +30,18 @@ describe('links', () => {
       'https://www.openstreetmap.org/?mlat=38.8787&mlon=-6.9554#map=20/38.8787/-6.9554',
       'https://www.openstreetmap.org/edit#map=20/38.8787/-6.9554',
     ])
+  })
+})
+
+describe('place labels', () => {
+  it('say what the marker is for moves and separate terraces', () => {
+    const label = (kind: 'move' | 'seating') =>
+      links({ kind, name: 'Bar', osm: 'node/5', ...place })[2]?.label
+    expect(label('move')).toBe('Ver dónde debería estar')
+    expect(label('seating')).toBe('Ver dónde están las mesas')
+    expect(
+      links({ kind: 'missing', name: 'Bar', ...place }).map((l) => l.label),
+    ).toEqual(['Ver dónde está', 'Añadirlo en OSM'])
   })
 })
 
