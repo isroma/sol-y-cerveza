@@ -12,7 +12,11 @@ inside each, 1 m in from its edge), merged and simplified. Written by
 buildings), in height bands, with deciduous crowns flagged for the winter map. Written by
 `cd pipeline && uv run python -m solycerveza.trees`.
 
-Both use the compact format decoded by `web/src/map/extrusionCodec.ts` on `main`: polygons grouped as
+`bridge-mesh.json`: the four bridges over the Guadiana, measured from the LiDAR and OSM (deck, ramps,
+streets, pylon), which `web/src/map/bridgeGeometry.ts` on `main` builds the 3D bridges from. Written
+with `buildings.json`.
+
+The first two use the compact format decoded by `web/src/map/extrusionCodec.ts` on `main`: polygons grouped as
 `[base m, top m, polygons]`, coordinates as integer steps of 1e-5°. The map draws them and casts their
 sun shadows on the GPU (`web/src/map/prismShadows.ts`). To update one, replace it here in one commit
 (see docs/pipeline.md on `main`); the next deploy of `main` picks it up.
