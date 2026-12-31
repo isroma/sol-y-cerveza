@@ -1,7 +1,34 @@
 {
-  "v": 1,
-  "origin": [-6.9697, 38.8827],
-  "triangles": [0, 0, 0, 2, 0, 0, 2, 0, 10, 0, 0, 0, 2, 0, 10, 0, 0, 10],
+  "v": 2,
+  "bridges": [
+    {
+      "kind": "real",
+      "origin": [-6.97, 38.8827],
+      "along": [1, 0],
+      "length": 60,
+      "width": 8,
+      "height": 4,
+      "ramps": [15, 15],
+      "extend": [10, 10],
+      "streets": [
+        {
+          "class": "secondary",
+          "line": [
+            [0, 0],
+            [60, 0]
+          ]
+        },
+        {
+          "class": "path",
+          "line": [
+            [0, 3],
+            [60, 3]
+          ]
+        }
+      ],
+      "pylon": { "at": 30, "height": 20 }
+    }
+  ],
   "decks": [
     [
       [

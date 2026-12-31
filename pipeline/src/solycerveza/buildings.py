@@ -370,7 +370,7 @@ def load_osm(cache_dir: Path) -> dict[str, Any]:
 def build(
     dsm_path: Path, dtm_path: Path, cache_dir: Path
 ) -> tuple[dict[str, Any], list[Measured], dict[str, Any]]:
-    """The buildings file, the measured buildings and the bridge mesh file (bridges.py)."""
+    """The buildings file, the measured buildings and the bridges file (bridges.py)."""
     with rasterio.open(dsm_path) as dsm, rasterio.open(dtm_path) as dtm:
         grid = Grid(dsm.crs.to_string(), dsm.transform, dsm.width, dsm.height)
         surface = dsm.read(1).astype(np.float64)
@@ -394,10 +394,11 @@ def build(
 
     shapes = landmarks.load_outlines(cache_dir, to_grid)
     drawn, landmark_bands = landmarks.apply(measured, shapes, heights, grid)
-    decks = bridges.load_outlines(cache_dir, to_grid)
-    drawn, bridge_bands, mesh = bridges.apply(drawn, decks, surface, terrain, grid)
-    bands = [*dissolve(drawn), *merlons, *landmark_bands, *bridge_bands]
-    return encode(bands, grid.crs), measured, mesh
+    decks, streets = bridges.load(cache_dir, to_grid)
+    lidar = bridges.Lidar(surface, terrain, grid)
+    drawn, bridge_file = bridges.apply(drawn, decks, streets, lidar)
+    bands = [*dissolve(drawn), *merlons, *landmark_bands]
+    return encode(bands, grid.crs), measured, bridge_file
 
 
 def write_sources(measured: Sequence[Measured], path: Path) -> None:
@@ -413,7 +414,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, default=OUT_PATH)
     parser.add_argument("--cache", type=Path, default=CACHE_DIR)
     parser.add_argument("--sources", type=Path, help="CSV of each building's height and source")
-    parser.add_argument("--mesh-out", type=Path, default=MESH_PATH, help="the bridge mesh file")
+    parser.add_argument("--mesh-out", type=Path, default=MESH_PATH, help="the bridges file")
     args = parser.parse_args(argv)
     data, measured, mesh = build(
         args.cache / "badajoz_dsm.tif", args.cache / "badajoz_dtm.tif", args.cache

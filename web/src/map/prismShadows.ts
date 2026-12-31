@@ -5,6 +5,7 @@ import type {
 } from 'maplibre-gl'
 import type { SunPosition } from '../sun/sunState.ts'
 import { RELIEF_ZOOM, TILTED_ZOOM } from './camera.ts'
+import { linkProgram } from './glProgram.ts'
 import { BUILDINGS_URL } from './lidarBuildings.ts'
 import {
   CAP_FLOATS,
@@ -29,6 +30,8 @@ import { TREES_URL } from './treeCrowns.ts'
  * tan(altitude); a floating prism (a crown) adds its outline pushed by its
  * base. Together they cover exactly the prism's shadow on flat ground. The
  * sun is two uniforms, so moving the time slider recasts nothing on the CPU.
+ * The bridges' meshes (bridgeLayer.ts) are cast the same way, each triangle's
+ * corners pushed by their own heights.
  *
  * Overlapping quads would darken where they stack, so each pixel is shaded
  * once: the layer clears the depth buffer, then draws with the depth test
@@ -42,8 +45,8 @@ import { TREES_URL } from './treeCrowns.ts'
 export const MAX_SHADOW_M = 300
 const SHADOW_RGB = [0x4e / 255, 0x4a / 255, 0x6e / 255]
 const MAX_OPACITY = 0.3
-/** Badajoz: the frame the prisms are stored around. */
-const ORIGIN: [number, number] = [-6.97, 38.88]
+/** Badajoz: the frame the prisms and the bridges are stored around. */
+export const SHADOW_FRAME = prismFrame(-6.97, 38.88)
 
 const EDGE_VERTEX = `#version 300 es
 uniform mat4 u_matrix;
@@ -137,41 +140,16 @@ export function visibleRuns(
     else runs.push([start, count])
   }
   for (let i = 0; i + CELL_FLOATS <= cells.length; i += CELL_FLOATS) {
-    if (
-      (cells[i] ?? 0) - MAX_SHADOW_M > bounds[2] ||
-      (cells[i + 1] ?? 0) - MAX_SHADOW_M > bounds[3] ||
-      (cells[i + 2] ?? 0) + MAX_SHADOW_M < bounds[0] ||
-      (cells[i + 3] ?? 0) + MAX_SHADOW_M < bounds[1]
-    )
-      continue
-    push(edges, cells[i + 4] ?? 0, cells[i + 5] ?? 0)
-    push(caps, cells[i + 6] ?? 0, cells[i + 7] ?? 0)
+    const at = (k: number) => cells[i + k] ?? 0
+    const beside =
+      at(0) - MAX_SHADOW_M > bounds[2] || at(2) + MAX_SHADOW_M < bounds[0]
+    const beyond =
+      at(1) - MAX_SHADOW_M > bounds[3] || at(3) + MAX_SHADOW_M < bounds[1]
+    if (beside || beyond) continue
+    push(edges, at(4), at(5))
+    push(caps, at(6), at(7))
   }
   return { edges, caps }
-}
-
-function compile(gl: WebGL2RenderingContext, type: number, source: string) {
-  const shader = gl.createShader(type)
-  if (!shader) throw new Error('prismShadows: no shader')
-  gl.shaderSource(shader, source)
-  gl.compileShader(shader)
-  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-    throw new Error(`prismShadows: ${gl.getShaderInfoLog(shader) ?? ''}`)
-  return shader
-}
-
-function link(gl: WebGL2RenderingContext, vertex: string) {
-  const program = gl.createProgram()
-  const shaders = [
-    compile(gl, gl.VERTEX_SHADER, vertex),
-    compile(gl, gl.FRAGMENT_SHADER, FRAGMENT),
-  ]
-  for (const shader of shaders) gl.attachShader(program, shader)
-  gl.linkProgram(program)
-  for (const shader of shaders) gl.deleteShader(shader)
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw new Error(`prismShadows: ${gl.getProgramInfoLog(program) ?? ''}`)
-  return program
 }
 
 type Program = {
@@ -183,7 +161,7 @@ type Program = {
 }
 
 function program(gl: WebGL2RenderingContext, vertex: string): Program {
-  const p = link(gl, vertex)
+  const p = linkProgram(gl, 'prismShadows', { vertex, fragment: FRAGMENT })
   return {
     program: p,
     matrix: gl.getUniformLocation(p, 'u_matrix'),
@@ -201,8 +179,27 @@ type GlState = {
   capVao: WebGLVertexArrayObject
   edgeAttribs: { edge: number; height: number }
   cells: Float32Array
+  bridges: { vao: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }
   /** GPU bytes held, for checks. */
   bytes: number
+}
+
+/** The bridges' triangle corners, drawn with the caps' program. */
+function uploadBridges(
+  gl: WebGL2RenderingContext,
+  { program: cap }: Program,
+  corners: Float32Array,
+): GlState['bridges'] {
+  const vao = gl.createVertexArray()
+  const buffer = gl.createBuffer()
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
+  gl.bufferData(gl.ARRAY_BUFFER, corners, gl.STATIC_DRAW)
+  const vertex = gl.getAttribLocation(cap, 'a_vertex')
+  gl.enableVertexAttribArray(vertex)
+  gl.vertexAttribPointer(vertex, 3, gl.FLOAT, false, 0, 0)
+  gl.bindVertexArray(null)
+  return { vao, buffer, count: corners.length / 3 }
 }
 
 /** Asks a one-off worker for the arrays (prismWorker.ts). */
@@ -238,13 +235,15 @@ export class PrismShadowLayer implements CustomLayerInterface {
   readonly id: string
   readonly type = 'custom'
   readonly renderingMode = '2d'
-  private readonly frame = prismFrame(...ORIGIN)
+  private readonly frame = SHADOW_FRAME
   private map: MapLibreMap | null = null
   private gl: WebGL2RenderingContext | null = null
   private state: GlState | null = null
   private sun: SunPosition = { altitude: -1, azimuth: 0 }
   /** From 1 Dec to 15 Mar deciduous crowns cast no shadow, as in the list (ADR-0007). */
   private leafOff = false
+  /** The bridges' triangles: kept, since they may come before the prisms or a restored context. */
+  private bridges: Float32Array = new Float32Array()
   /** Counts requests for the arrays, so a late answer to an older one is dropped. */
   private request = 0
 
@@ -257,6 +256,18 @@ export class PrismShadowLayer implements CustomLayerInterface {
     if (leafOff === this.leafOff) return
     this.leafOff = leafOff
     if (this.gl) this.load(this.gl)
+  }
+
+  /** Triangle corners (x, y, z in metres in SHADOW_FRAME) to cast besides the prisms. */
+  setBridges(corners: Float32Array) {
+    this.bridges = corners
+    const { gl, state } = this
+    if (gl && state) {
+      gl.deleteBuffer(state.bridges.buffer)
+      gl.deleteVertexArray(state.bridges.vao)
+      state.bridges = uploadBridges(gl, state.capProgram, corners)
+    }
+    this.map?.triggerRepaint()
   }
 
   setSun(sun: SunPosition) {
@@ -306,6 +317,8 @@ export class PrismShadowLayer implements CustomLayerInterface {
       for (const buffer of state.buffers) gl.deleteBuffer(buffer)
       gl.deleteVertexArray(state.edgeVao)
       gl.deleteVertexArray(state.capVao)
+      gl.deleteBuffer(state.bridges.buffer)
+      gl.deleteVertexArray(state.bridges.vao)
     }
     this.state = null
   }
@@ -360,6 +373,7 @@ export class PrismShadowLayer implements CustomLayerInterface {
       capVao,
       edgeAttribs: { edge, height },
       cells: arrays.cells,
+      bridges: uploadBridges(gl, capProgram, this.bridges),
       bytes:
         32 +
         arrays.edges.byteLength +
@@ -452,12 +466,12 @@ export class PrismShadowLayer implements CustomLayerInterface {
       gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count)
     }
 
-    if (runs.caps.length) {
-      begin(state.capProgram)
-      gl.bindVertexArray(state.capVao)
-      for (const [start, count] of runs.caps)
-        gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start * 4)
-    }
+    begin(state.capProgram)
+    gl.bindVertexArray(state.capVao)
+    for (const [start, count] of runs.caps)
+      gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start * 4)
+    gl.bindVertexArray(state.bridges.vao)
+    gl.drawArrays(gl.TRIANGLES, 0, state.bridges.count)
     gl.bindVertexArray(null)
   }
 }

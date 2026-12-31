@@ -40,7 +40,6 @@ max-complexity = 10
 # came in are listed here; simplify one when you work in it, then take it off.
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLR0913"]
-"src/solycerveza/bridges.py" = ["PLR0913"]
 "src/solycerveza/build.py" = ["C901", "PLR0913"]
 "src/solycerveza/buildings.py" = ["C901"]
 "src/solycerveza/envelope.py" = ["PLR0913"]

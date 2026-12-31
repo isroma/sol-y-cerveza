@@ -1,26 +1,24 @@
-"""The four bridges over the Guadiana, modelled from street to street (#444).
+"""The four bridges over the Guadiana, measured from street to street (#444, #669).
 
-OSM draws them as flat roads, so the map drew nothing over the river. From their deck outlines
-(OSM ``man_made=bridge``, fetched by id, ``BRIDGE_WAYS``) and the LiDAR:
+OSM draws them as flat roads, so the map drew nothing over the river. This measures each one from
+its deck outline (OSM ``man_made=bridge``, fetched by id, ``BRIDGE_WAYS``), the streets on it and
+the LiDAR, and writes the numbers to ``bridge-mesh.json``; the web builds the smooth 3D bridges
+from them (``web/src/map/bridgeGeometry.ts``: arches, piers, girders, pylon and cables):
 
 - The deck (``Deck``) is flat at its height over the river (the median, over the middle 60 % of
   its length, of the deck's surface above the lowest terrain beside it) and eases down to the
-  street at both ends over ``RAMP_M`` (or the bridge's own ramps), sometimes running on past
-  the outline along the approach road. The map has no terrain: water and streets are both at 0.
-- Puente de Palmas (16th c.): 32 granite arches, pointed piers, parapets.
-- Puente de la Universidad (1960, a concrete deck-arch bridge): arches under the deck with
-  spandrel columns.
-- Puente de la Autonomía (1990, steel girders): twin piers, the girders deeper over them.
-- Puente Real (1994, cable-stayed): slim piers and a footing on the island. Its A-shaped pylon
-  and 28 cables are slanted, which extrusions can't draw, so they are a small triangle mesh
-  (``bridge-mesh.json``, drawn by ``web/src/map/bridgeMesh.ts``). The mesh file also carries
-  the decks' outlines, where the web hides the basemap's own bridge roads.
+  street at both ends over ``RAMP_M`` (or the bridge's own ramps), running on a little past the
+  outline along the approach road. The map has no terrain: water and streets are both at 0.
+- The streets on the deck, as offsets from its centre line, so the web can draw the basemap's own
+  streets on it (and hide the basemap's, inside the decks' outlines).
+- Puente Real's pylon: where it stands and how high.
 
 These only change what the map draws: terraces' sun comes from the LiDAR horizons.
 """
 
 import math
 from collections.abc import Sequence
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -36,8 +34,7 @@ from rasterio.windows import transform as window_transform
 from shapely.geometry import LineString, Point, Polygon
 from shapely.geometry.base import BaseGeometry
 
-from solycerveza.buildings import Measured, polygons
-from solycerveza.landmarks import Band
+from solycerveza.buildings import Measured
 from solycerveza.obstacles import Grid
 from solycerveza.venues import cached_overpass
 
@@ -53,17 +50,37 @@ BRIDGE_WAYS = (PALMAS, UNIVERSIDAD, AUTONOMIA, REAL)
 SAMPLE_M = 4.0  # deck profile step
 WINDOW = 15  # samples (60 m): the most over the lowest ground, then a running mean
 RAMP_M = 90.0
-DECK_WIDE_M = 12.0  # how far round a deck the basemap's bridge roads are hidden
-ARCHES_PALMAS = 32
-ARCHES_UNIVERSIDAD = 9
-SPANS_AUTONOMIA = 6
-CABLES_PER_FAN = 7  # 4 fans (2 sides x 2 planes): 28 cables
+# How far round a deck the basemap's bridge roads are hidden, each line only if it is all inside.
+# A footway leaves the Puente de la Autonomía in a loop, one line with the stretch on the deck.
+DECK_WIDE_M = {PALMAS: 12.0, UNIVERSIDAD: 12.0, AUTONOMIA: 60.0, REAL: 12.0}
+EXTEND_M = 18.0  # how far a deck runs on past its outline, melting into the street
 EARTH_RADIUS_M = 6378137.0
+
+KINDS = {PALMAS: "palmas", UNIVERSIDAD: "universidad", AUTONOMIA: "autonomia", REAL: "real"}
+# OSM highway values by how the basemap draws them.
+STREETS = {
+    "trunk": "trunk",
+    "primary": "trunk",
+    "secondary": "secondary",
+    "tertiary": "secondary",
+    "footway": "path",
+    "cycleway": "path",
+    "path": "path",
+    "pedestrian": "path",
+}
 
 
 def bridges_query() -> str:
     ids = ",".join(str(i) for i in BRIDGE_WAYS)
     return f"[out:json][timeout:60];\nway(id:{ids});\nout geom;\n"
+
+
+def streets_query() -> str:
+    ids = ",".join(str(i) for i in BRIDGE_WAYS)
+    return (
+        f"[out:json][timeout:60];\nway(id:{ids})->.bridges;\n"
+        "way[highway](around.bridges:3);\nout tags geom;\n"
+    )
 
 
 def outlines(data: dict[str, Any], to_grid: Transformer) -> dict[int, Polygon]:
@@ -82,10 +99,47 @@ def outlines(data: dict[str, Any], to_grid: Transformer) -> dict[int, Polygon]:
     return out
 
 
-def load_outlines(cache_dir: Path, to_grid: Transformer) -> dict[int, Polygon]:
+@dataclass(frozen=True)
+class Street:
+    """An OSM street on or next to a bridge, in the grid CRS."""
+
+    kind: str  # one of STREETS' values
+    bridge: bool
+    points: tuple[tuple[float, float], ...]
+
+
+def streets(data: dict[str, Any], to_grid: Transformer) -> list[Street]:
+    out = []
+    for element in sorted(data.get("elements", []), key=lambda e: int(e["id"])):
+        tags = element.get("tags", {})
+        kind = STREETS.get(tags.get("highway", ""))
+        points = [(float(p["lon"]), float(p["lat"])) for p in element.get("geometry", [])]
+        if kind is None or len(points) < 2 or tags.get("tunnel") == "yes":
+            continue
+        xs, ys = to_grid.transform([p[0] for p in points], [p[1] for p in points])
+        out.append(Street(kind, tags.get("bridge") == "yes", tuple(zip(xs, ys, strict=True))))
+    return out
+
+
+def load(cache_dir: Path, to_grid: Transformer) -> tuple[dict[int, Polygon], list[Street]]:
+    """The four deck outlines and the streets on them."""
     with httpx.Client(timeout=httpx.Timeout(120.0, connect=15.0)) as client:
-        data = cached_overpass(bridges_query(), cache_dir, client=client, prefix="overpass_bridges")
-    return outlines(data, to_grid)
+        decks = cached_overpass(
+            bridges_query(), cache_dir, client=client, prefix="overpass_bridges"
+        )
+        roads = cached_overpass(
+            streets_query(), cache_dir, client=client, prefix="overpass_bridge_streets"
+        )
+    return outlines(decks, to_grid), streets(roads, to_grid)
+
+
+@dataclass(frozen=True)
+class Lidar:
+    """The surface and terrain models, on the same grid."""
+
+    surface: FloatArray
+    terrain: FloatArray
+    grid: Grid
 
 
 def percentile(geom: BaseGeometry, values: FloatArray, grid: Grid, q: float) -> float:
@@ -107,9 +161,7 @@ class Deck:
     def __init__(
         self,
         outline: Polygon,
-        surface: FloatArray,
-        terrain: FloatArray,
-        grid: Grid,
+        lidar: Lidar,
         *,
         ramps: tuple[float, float] | None = None,
         extend: tuple[float, float] = (0.0, 0.0),
@@ -132,7 +184,7 @@ class Deck:
             normal = -normal
         self.n: Vec = normal
         self.o: Vec = a + normal * self.width / 2
-        self.full = self.deck_height(surface, terrain, grid)
+        self.full = self.deck_height(lidar)
         default = min(RAMP_M, self.length * 0.3)
         ramp_w, ramp_e = ramps or (default, default)
         ext_w, ext_e = extend
@@ -155,7 +207,11 @@ class Deck:
             ]
         )
 
-    def deck_height(self, surface: FloatArray, terrain: FloatArray, grid: Grid) -> float:
+    def ground(self, d0: float, d1: float, off: float, lidar: Lidar) -> float:
+        """The low terrain in an 18 m wide strip beside the deck."""
+        return percentile(self.rect(d0, d1, 18, off), lidar.terrain, lidar.grid, 10)
+
+    def deck_height(self, lidar: Lidar) -> float:
         """The deck's surface over the lowest terrain beside it, every ``SAMPLE_M``; islands and
         banks beside it lift that ground, and pylons and lamps the surface, so the most within
         ``WINDOW`` samples is smoothed; the deck is flat at the middle 60 %'s median."""
@@ -163,11 +219,11 @@ class Deck:
         profile = []
         for d in xs:
             d0, d1 = max(0.0, d - 5), min(self.length, d + 5)
-            top = percentile(self.rect(d0, d1, self.width - 2), surface, grid, 25)
+            top = percentile(self.rect(d0, d1, self.width - 2), lidar.surface, lidar.grid, 25)
             beside = np.nanmin(
                 [
-                    percentile(self.rect(d0, d1, 18, self.width / 2 + 12), terrain, grid, 10),
-                    percentile(self.rect(d0, d1, 18, -self.width / 2 - 12), terrain, grid, 10),
+                    self.ground(d0, d1, self.width / 2 + 12, lidar),
+                    self.ground(d0, d1, -self.width / 2 - 12, lidar),
                 ]
             )
             profile.append(top - beside)
@@ -190,207 +246,134 @@ class Deck:
         t = float(np.clip(min(t0, t1), 0.0, 1.0))
         return self.full * t * t * (3 - 2 * t)
 
-    def slab(self, depth: float, parapet: float = 1.0, every: float = SAMPLE_M) -> list[Band]:
-        """The deck in ``every``-metre pieces, ``depth`` thick (solid down to 0 near the ends),
-        with parapets along both edges."""
-        out: list[Band] = []
-        for d0 in np.arange(-self.ext0, self.length + self.ext1, every):
-            d1 = min(self.length + self.ext1, d0 + every)
-            top = self.h((d0 + d1) / 2)
-            if top < 0.1:  # at street level: the basemap's road
-                continue
-            out.append(
-                (top - depth if top > depth + 0.8 else 0.0, top, self.rect(d0, d1, self.width))
-            )
-            for off in (-self.width / 2 + 0.25, self.width / 2 - 0.25):
-                out.append((top, top + parapet, self.rect(d0, d1, 0.5, off)))
-        return out
 
-
-def palmas(deck: Deck) -> list[Band]:
-    """Granite arches: pointed piers, and openings narrowing in three steps under the deck."""
-    out = deck.slab(1.3)
-    span = deck.length / ARCHES_PALMAS
-    w = deck.width
-    for k in range(1, ARCHES_PALMAS):
-        d = k * span
-        top = deck.h(d) - 1.3
-        if top < 1.0:
-            continue
-        pier = Polygon(
-            [
-                deck.at(d - 1.8, -w / 2),
-                deck.at(d, -w / 2 - 1.6),
-                deck.at(d + 1.8, -w / 2),
-                deck.at(d + 1.8, w / 2),
-                deck.at(d, w / 2 + 1.6),
-                deck.at(d - 1.8, w / 2),
-            ]
-        )
-        out.append((0.0, top, pier))
-    for k in range(ARCHES_PALMAS):
-        d0, d1 = k * span + 1.8, (k + 1) * span - 1.8
-        middle = (d0 + d1) / 2
-        top = deck.h(middle) - 1.3
-        if top < 1.5:
-            continue
-        rise = min(2.8, top * 0.5)
-        for i, share in enumerate((0.92, 0.75, 0.5)):
-            base = top - rise * (i + 1) / 3
-            gap = (d1 - d0) * share
-            out.append((base, top, deck.rect(d0, middle - gap / 2, w)))
-            out.append((base, top, deck.rect(middle + gap / 2, d1, w)))
-    return out
-
-
-def universidad(deck: Deck) -> list[Band]:
-    """Concrete arch ribs under the deck, columns from the ribs to the deck, and piers."""
-    out = deck.slab(1.0)
-    span = deck.length / ARCHES_UNIVERSIDAD
-    for k in range(ARCHES_UNIVERSIDAD):
-        d0, d1 = k * span, (k + 1) * span
-        top = deck.h((d0 + d1) / 2) - 1.0
-        if top < 2.5:
-            continue
-
-        def rib(t: float, top: float = top) -> float:
-            return top * 0.15 + (top * 0.85 - 0.3) * (1 - (2 * t - 1) ** 2)
-
-        steps = 8
-        for i in range(steps):
-            t0, t1 = i / steps, (i + 1) / steps
-            low, high = sorted((rib(t0), rib(t1)))
-            rib_top = min(high + 1.2, top)  # the crown meets the deck
-            out.append((low, rib_top, deck.rect(d0 + span * t0, d0 + span * t1, deck.width - 1)))
-            if i % 2 == 1 and rib_top < top - 0.5:  # columns where the rib is below the deck
-                column = d0 + span * t1
-                out.append((rib_top, top, deck.rect(column - 0.4, column + 0.4, deck.width - 2)))
-        out.append((0.0, top * 0.15 + 0.5, deck.rect(d0 - 1.5, d0 + 1.5, deck.width + 1)))
-    return out
-
-
-def autonomia(deck: Deck) -> list[Band]:
-    """Steel girders, deeper over the piers in three steps, on twin piers."""
-    out = deck.slab(1.6)
-    span = deck.length / SPANS_AUTONOMIA
-    for k in range(1, SPANS_AUTONOMIA):
-        d = k * span
-        top = deck.h(d) - 1.6
-        if top < 2.0:
-            continue
-        for half, depth in ((10.0, 0.8), (6.0, 1.6), (3.0, 2.4)):
-            out.append((top - depth, top, deck.rect(d - half, d + half, deck.width - 1.5)))
-        for off in (-deck.width / 4, deck.width / 4):
-            out.append((0.0, top - 2.4, deck.rect(d - 1.2, d + 1.2, 2.2, off)))
-    return out
-
-
-def real(
-    deck: Deck, surface: FloatArray, terrain: FloatArray, grid: Grid
-) -> tuple[list[Band], dict[str, Any]]:
-    """The deck on slim piers and the pylon's footing as bands; the A-shaped pylon (two legs
-    from beside the deck to 72 % of its height, then a mast) and the cables (two planes a side,
-    from the mast to the deck's edges) as a mesh."""
-    out = deck.slab(1.8, parapet=1.1)
+def pylon(deck: Deck, lidar: Lidar) -> tuple[float, float]:
+    """Puente Real's pylon, the highest surface over its deck: metres along it and height."""
+    grid = lidar.grid
     zone = deck.rect(0, deck.length, deck.width + 12)
     window = from_bounds(*zone.bounds, transform=grid.transform).round_offsets().round_lengths()
     row, col = max(0, int(window.row_off)), max(0, int(window.col_off))
-    block = surface[row : row + int(window.height) + 1, col : col + int(window.width) + 1]
+    block = lidar.surface[row : row + int(window.height) + 1, col : col + int(window.width) + 1]
     transform = window_transform(Window(col, row, block.shape[1], block.shape[0]), grid.transform)
     inside = geometry_mask([zone], out_shape=block.shape, transform=transform, invert=True)
     masked = np.where(inside & np.isfinite(block), block, -np.inf)
     r, c = np.unravel_index(int(np.argmax(masked)), masked.shape)
     px, py = xy(transform, int(r), int(c))
-    pylon_d = LineString([deck.at(0), deck.at(deck.length)]).project(Point(px, py))
-    river = percentile(deck.rect(deck.length * 0.3, deck.length * 0.7, 80), terrain, grid, 5)
-    top = float(masked[r, c]) - river
-    for d in np.arange(20.0, deck.length - 10, 40.0):
-        if abs(d - pylon_d) >= 15 and deck.h(d) > 3:
-            out.append((0.0, deck.h(d) - 1.8, deck.rect(d - 1, d + 1, deck.width * 0.4)))
-    apex = top * 0.72
-    foot = deck.width / 2 + 2.0
-    out.append((0.0, 4.0, deck.rect(pylon_d - 3, pylon_d + 3, 2 * foot + 4)))
-    mesh = Mesh(deck, pylon_d, grid)
-    for side in (-1, 1):  # the legs
-        mesh.beam(deck.at(pylon_d, side * foot), 0.0, deck.at(pylon_d), apex + 1.0, 2.4, 3.4)
-    mesh.beam(deck.at(pylon_d), apex, deck.at(pylon_d), top, 2.6, 3.4)  # the mast
-    cross = deck.h(pylon_d) - 1.8
-    mesh.beam(deck.at(pylon_d, -foot * 0.62), cross, deck.at(pylon_d, foot * 0.62), cross, 1.6, 2.6)
-    reach = min(pylon_d, deck.length - pylon_d, 125.0) - 6
-    n = CABLES_PER_FAN - 1
-    for along in (-1, 1):
-        for plane in (-1, 1):
-            for k in range(CABLES_PER_FAN):
-                z_top = apex + 3 + (top - 6 - apex) * k / n
-                far = 22 + (reach - 22) * k / n
-                end = pylon_d + along * far
-                anchor = deck.at(end, plane * (deck.width / 2 - 0.6))
-                mesh.beam(
-                    deck.at(pylon_d, plane * 0.8), z_top, anchor, deck.h(end) + 0.3, 0.35, 0.35
-                )
-    return out, mesh.data()
+    along = LineString([deck.at(0), deck.at(deck.length)]).project(Point(px, py))
+    middle = deck.rect(deck.length * 0.3, deck.length * 0.7, 80)
+    river = percentile(middle, lidar.terrain, grid, 5)
+    return float(along), float(masked[r, c]) - river
 
 
-class Mesh:
-    """Triangles in metres from the pylon (x east, y south, z up), as the web's frame has them."""
+class Frame:
+    """Metres along and across a bridge from its first end, as the web's map has them: x grows
+    east and y south, and across is (-along.y, along.x)."""
 
-    def __init__(self, deck: Deck, origin_d: float, grid: Grid) -> None:
+    def __init__(self, deck: Deck, grid: Grid) -> None:
         self.to_wgs84 = Transformer.from_crs(grid.crs, "EPSG:4326", always_xy=True)
-        self.lon, self.lat = self.to_wgs84.transform(*deck.at(origin_d))
+        start, end = deck.at(0), deck.at(deck.length)
+        self.lon, self.lat = self.to_wgs84.transform(float(start[0]), float(start[1]))
         self.metres = 2 * math.pi * EARTH_RADIUS_M * math.cos(math.radians(self.lat))
-        self.ox, self.oy = self.mercator(self.lon, self.lat)
-        self.along = self.local(deck.at(origin_d + 1), 0.0) - self.local(deck.at(origin_d), 0.0)
-        self.along /= np.linalg.norm(self.along)
-        self.triangles: list[float] = []
+        self.origin = self.mercator(self.lon, self.lat)
+        run = self.local((float(end[0]), float(end[1])))
+        self.length = float(np.linalg.norm(run))
+        self.along: Vec = run / self.length
 
     @staticmethod
     def mercator(lon: float, lat: float) -> tuple[float, float]:
         y = math.log(math.tan(math.pi / 4 + math.radians(lat) / 2))
         return (lon + 180) / 360, (1 - y / math.pi) / 2
 
-    def local(self, point: Vec, z: float) -> Vec:
-        lon, lat = self.to_wgs84.transform(float(point[0]), float(point[1]))
-        mx, my = self.mercator(lon, lat)
-        return np.array([(mx - self.ox) * self.metres, (my - self.oy) * self.metres, z])
+    def local(self, point: tuple[float, float]) -> Vec:
+        mx, my = self.mercator(*self.to_wgs84.transform(*point))
+        return np.array([(mx - self.origin[0]) * self.metres, (my - self.origin[1]) * self.metres])
 
-    def beam(self, p0: Vec, z0: float, p1: Vec, z1: float, width: float, depth: float) -> None:
-        """A box from (p0, z0) to (p1, z1): ``width`` across the bridge, ``depth`` along it."""
-        a0, a1 = self.local(p0, z0), self.local(p1, z1)
-        axis = (a1 - a0) / np.linalg.norm(a1 - a0)
-        across = np.cross(axis, self.along)
-        across /= np.linalg.norm(across)
-        along = np.cross(across, axis)
-        w, d = across * width / 2, along * depth / 2
-        c = [a0 - w - d, a0 + w - d, a0 + w + d, a0 - w + d, a1 - w - d, a1 + w - d, a1 + w + d]
-        c.append(a1 - w + d)
-        faces = ((0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0))
-        for p, q, r, s in faces:
-            for corner in (c[p], c[q], c[r], c[p], c[r], c[s]):
-                self.triangles.extend(round(float(v), 2) for v in corner)
+    def place(self, point: tuple[float, float]) -> tuple[float, float]:
+        """``point`` as metres along and across."""
+        x, y = self.local(point)
+        ux, uy = self.along
+        return float(x * ux + y * uy), float(y * ux - x * uy)
 
-    def data(self) -> dict[str, Any]:
-        return {
-            "v": 1,
-            "origin": [round(self.lon, 7), round(self.lat, 7)],
-            "triangles": self.triangles,
-        }
+
+Line = list[tuple[float, float]]
+JOIN_M = 0.5  # two ways meet when their ends are this close
+
+
+def carry_on(line: Line, others: Sequence[Line], until: float) -> Line:
+    """``line`` (rising along the bridge) followed by the ways that carry on from its last point,
+    until ``until`` or a dead end."""
+    out = list(line)
+    while out[-1][0] < until:
+        onward = [
+            way
+            for other in others
+            for way in (other, other[::-1])
+            if math.dist(way[0], out[-1]) < JOIN_M and way[1][0] > way[0][0] + 1
+        ]
+        if not onward:
+            break
+        before = len(out)
+        for point in onward[0][1:]:
+            if point[0] <= out[-1][0]:
+                break
+            out.append(point)
+        if len(out) == before:
+            break
+    return out
+
+
+def lanes(deck: Deck, frame: Frame, near: Sequence[Street]) -> list[dict[str, Any]]:
+    """The streets on the deck: each as [along, across] points, rising along it."""
+    zone = deck.rect(-EXTEND_M, deck.length + EXTEND_M, deck.width + 2)
+    lines = [(s, [frame.place(p) for p in s.points]) for s in near]
+    out = []
+    for street, line in lines:
+        run = LineString(street.points).intersection(zone).length
+        if not street.bridge or run < deck.length / 2:
+            continue
+        others = [other for s, other in lines if s.kind == street.kind and not s.bridge]
+        rising = line if line[0][0] < line[-1][0] else line[::-1]
+        whole = carry_on(rising, others, frame.length + deck.ext1)
+        back = carry_on([(-d, off) for d, off in reversed(whole)], mirrored(others), deck.ext0)
+        points = [(-d, off) for d, off in reversed(back)]
+        out.append({"class": street.kind, "line": [[round(v, 1) for v in p] for p in points]})
+    return sorted(out, key=lambda lane: (lane["class"] == "path", lane["line"][0][1]))
+
+
+def mirrored(lines: Sequence[Line]) -> list[Line]:
+    return [[(-d, off) for d, off in line] for line in lines]
+
+
+def describe(way: int, deck: Deck, near: Sequence[Street], lidar: Lidar) -> dict[str, Any]:
+    frame = Frame(deck, lidar.grid)
+    out: dict[str, Any] = {
+        "kind": KINDS[way],
+        "origin": [round(frame.lon, 7), round(frame.lat, 7)],
+        "along": [round(float(v), 6) for v in frame.along],
+        "length": round(frame.length, 1),
+        "width": round(deck.width, 1),
+        "height": round(deck.full, 2),
+        "ramps": [round(deck.ramp0, 1), round(deck.ramp1, 1)],
+        "extend": [deck.ext0, deck.ext1],
+        "streets": lanes(deck, frame, near),
+    }
+    if way == REAL:
+        along, height = pylon(deck, lidar)
+        out["pylon"] = {"at": round(along, 1), "height": round(height, 1)}
+    return out
 
 
 def apply(
     measured: Sequence[Measured],
     shapes: dict[int, Polygon],
-    surface: FloatArray,
-    terrain: FloatArray,
-    grid: Grid,
-) -> tuple[list[Measured], list[Band], dict[str, Any]]:
-    """``measured`` without buildings on the decks, the bridges' bands, and the mesh file."""
-    decks = {
-        PALMAS: Deck(shapes[PALMAS], surface, terrain, grid),
-        UNIVERSIDAD: Deck(shapes[UNIVERSIDAD], surface, terrain, grid),
-        AUTONOMIA: Deck(shapes[AUTONOMIA], surface, terrain, grid),
-        # The Avenida de Elvas end eases down longer, running on towards its roundabout.
-        REAL: Deck(shapes[REAL], surface, terrain, grid, ramps=(170.0, 110.0), extend=(45.0, 10.0)),
-    }
+    near: Sequence[Street],
+    lidar: Lidar,
+) -> tuple[list[Measured], dict[str, Any]]:
+    """``measured`` without buildings on the decks, and the bridges' file."""
+    even = (EXTEND_M, EXTEND_M)
+    decks = {way: Deck(shape, lidar, extend=even) for way, shape in shapes.items() if way != REAL}
+    # The Avenida de Elvas end eases down longer, running on towards its roundabout.
+    decks[REAL] = Deck(shapes[REAL], lidar, ramps=(170.0, 110.0), extend=(45.0, 10.0))
     kept = [
         m
         for m in measured
@@ -399,17 +382,15 @@ def apply(
             for s in shapes.values()
         )
     ]
-    bands = [*palmas(decks[PALMAS]), *universidad(decks[UNIVERSIDAD]), *autonomia(decks[AUTONOMIA])]
-    real_bands, mesh = real(decks[REAL], surface, terrain, grid)
-    to_wgs84 = Transformer.from_crs(grid.crs, "EPSG:4326", always_xy=True)
+    to_wgs84 = Transformer.from_crs(lidar.grid.crs, "EPSG:4326", always_xy=True)
 
     def wgs84(xy: npt.NDArray[np.float64]) -> npt.NDArray[np.float64]:
         return np.column_stack(to_wgs84.transform(xy[:, 0], xy[:, 1]))
 
-    mesh["decks"] = []
-    for outline in shapes.values():
-        wide = shapely.transform(outline.buffer(DECK_WIDE_M, join_style="mitre"), wgs84)
+    areas = []
+    for way in BRIDGE_WAYS:
+        wide = shapely.transform(shapes[way].buffer(DECK_WIDE_M[way], join_style="mitre"), wgs84)
         if isinstance(wide, Polygon):
-            mesh["decks"].append([[[round(x, 6), round(y, 6)] for x, y in wide.exterior.coords]])
-    out = [(b, t, p) for b, t, g in [*bands, *real_bands] for p in polygons(g) if t > b + 0.05]
-    return kept, out, mesh
+            areas.append([[[round(x, 6), round(y, 6)] for x, y in wide.exterior.coords]])
+    bridges = [describe(way, decks[way], near, lidar) for way in BRIDGE_WAYS]
+    return kept, {"v": 2, "bridges": bridges, "decks": areas}
