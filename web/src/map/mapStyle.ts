@@ -7,6 +7,7 @@ import type {
 import * as z from 'zod/mini'
 import type { SunPosition } from '../sun/sunState.ts'
 import { EXTRUSION_OPACITY } from './camera.ts'
+import { ISLANDS, ISLANDS_SOURCE, islandsLayer } from './islands.ts'
 
 /**
  * The minimal shape of a MapLibre style, checked before the basemap's JSON
@@ -47,27 +48,34 @@ const DROPPED_LAYERS = new Set([
 /** Landmark labels (Alcazaba, Plaza Alta…) kept as text, without icons. */
 const TEXT_ONLY_LAYERS = new Set(['poi_r1'])
 
-/** Warm, Apple Maps-like palette: sandy land, white streets, soft blue water. */
 /** Whitewashed, warm stucco walls of the 3D buildings. */
-export const WALL_COLOR = '#F2E6D6'
+export const WALL_COLOR = '#F3E0CA'
+/** Parks, grass and the river's islands. */
+const GREEN = '#C6E79A'
+const WATER = '#7DBEF6'
+const WATER_LABEL = '#1668B8'
+/** Street and landmark names: dark, with a white halo. */
+const LABEL = '#3B3733'
+const HALO = { 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.6 }
 
+/** Fresh, Apple Maps-like palette: light neutral land, white streets, green parks, blue water. */
 const PAINT: Record<string, Record<string, unknown>> = {
-  background: { 'background-color': '#F6EEE2' },
-  landuse_residential: { 'fill-color': '#F1E5D2', 'fill-opacity': 0.7 },
+  background: { 'background-color': '#F1EAE5' },
+  landuse_residential: { 'fill-color': '#EDE4DF', 'fill-opacity': 0.8 },
   park: {
-    'fill-color': '#CDE5AE',
+    'fill-color': GREEN,
     'fill-opacity': 0.95,
-    'fill-outline-color': '#CDE5AE',
+    'fill-outline-color': GREEN,
   },
-  park_outline: { 'line-color': '#C2DDA0' },
-  landcover_wood: { 'fill-color': '#BFDDA0', 'fill-opacity': 0.7 },
-  landcover_grass: { 'fill-color': '#CDE5AE', 'fill-opacity': 0.7 },
-  landuse_pitch: { 'fill-color': '#D3E6BC' },
+  park_outline: { 'line-color': '#B4DB83' },
+  landcover_wood: { 'fill-color': '#B7DE88', 'fill-opacity': 0.8 },
+  landcover_grass: { 'fill-color': GREEN, 'fill-opacity': 0.85 },
+  landuse_pitch: { 'fill-color': '#CDEBA6' },
   landuse_school: { 'fill-color': '#F0E2D0' },
   landuse_hospital: { 'fill-color': '#F6DEDB' },
-  water: { 'fill-color': '#9ACBEF' },
-  waterway_river: { 'line-color': '#9ACBEF' },
-  waterway_other: { 'line-color': '#9ACBEF' },
+  water: { 'fill-color': WATER },
+  waterway_river: { 'line-color': WATER },
+  waterway_other: { 'line-color': WATER },
   building: { 'fill-color': '#F0E4D3', 'fill-outline-color': '#E5D5BF' },
   'building-3d': {
     // Whitewashed, warm stucco walls; the light shades the sides. Only until
@@ -78,10 +86,10 @@ const PAINT: Record<string, Record<string, unknown>> = {
     'fill-extrusion-base': ['coalesce', ['get', 'render_min_height'], 0],
     'fill-extrusion-vertical-gradient': true,
   },
-  poi_r1: { 'text-color': '#6B5E4B', 'text-halo-color': '#FFFFFF' },
-  'highway-name-minor': { 'text-color': '#8A7B66' },
-  'highway-name-major': { 'text-color': '#7A6B55' },
-  waterway_line_label: { 'text-color': '#4D8BC4' },
+  poi_r1: { 'text-color': LABEL, 'text-halo-color': '#FFFFFF' },
+  'highway-name-minor': { 'text-color': '#5A544E', ...HALO },
+  'highway-name-major': { 'text-color': LABEL, ...HALO },
+  waterway_line_label: { 'text-color': WATER_LABEL, ...HALO },
 }
 
 const ROAD = /^(road|bridge|tunnel)_/
@@ -103,6 +111,26 @@ function roadPaint(layer: LayerSpecification): Record<string, unknown> | null {
   return { 'line-color': '#FFFFFF' }
 }
 
+/** The river's name grows with the 3D view, where the river fills the screen. */
+const WATER_LABEL_SIZE: ExpressionSpecification = [
+  'interpolate',
+  ['linear'],
+  ['zoom'],
+  14,
+  14,
+  16,
+  21,
+]
+
+function waterLabel(layer: LayerSpecification): LayerSpecification {
+  if (layer.type !== 'symbol' || layer.id !== 'waterway_line_label')
+    return layer
+  return {
+    ...layer,
+    layout: { ...layer.layout, 'text-size': WATER_LABEL_SIZE },
+  }
+}
+
 function textOnly(layer: LayerSpecification): LayerSpecification {
   if (layer.type !== 'symbol') return layer
   const layout = { ...layer.layout }
@@ -118,6 +146,7 @@ export function sunlitStyle(base: StyleSpecification): StyleSpecification {
   const layers: LayerSpecification[] = base.layers
     .filter((layer) => !DROPPED_LAYERS.has(layer.id))
     .map((layer) => (TEXT_ONLY_LAYERS.has(layer.id) ? textOnly(layer) : layer))
+    .map(waterLabel)
     .map((layer) => {
       const paint = PAINT[layer.id] ?? roadPaint(layer) ?? undefined
       if (paint === undefined || !('paint' in layer || layer.type === 'symbol'))
@@ -125,11 +154,27 @@ export function sunlitStyle(base: StyleSpecification): StyleSpecification {
       const current = 'paint' in layer ? layer.paint : undefined
       return { ...layer, paint: { ...current, ...paint } } as LayerSpecification
     })
-  return { ...base, layers: withRoofs(layers) }
+  return {
+    ...base,
+    sources: { ...base.sources, [ISLANDS]: ISLANDS_SOURCE },
+    layers: withIslands(withRoofs(layers)),
+  }
+}
+
+/** The islands go right over the bare land, under the water and any mapped ground. */
+function withIslands(layers: LayerSpecification[]): LayerSpecification[] {
+  const over = layers.findIndex(
+    (layer) => layer.type !== 'background' && layer.type !== 'raster',
+  )
+  return layers.toSpliced(
+    over === -1 ? layers.length : over,
+    0,
+    islandsLayer(GREEN),
+  )
 }
 
 /** Roof caps a touch lighter than the walls, so roofs read clearly from above. */
-export const ROOF_COLOR = '#FCF8F1'
+export const ROOF_COLOR = '#FBEEDF'
 /** Thickness of a roof cap, in metres. */
 export const ROOF_M = 0.6
 
@@ -182,9 +227,9 @@ export function sunLight(sun: SunPosition): LightSpecification {
     // [radial, azimuth from north clockwise, polar angle from straight up]
     position: [1.15, sun.azimuth, LIGHT_POLAR],
     color: lowSun ? '#FFE7C4' : '#FFF6EA',
-    // Walls facing away from the sun drop to about 60 % of their colour, close
+    // Walls facing away from the sun drop to about 70 % of their colour, close
     // to the cast shadows on the ground, so the shaded side of each building
     // reads as shade (#567). Higher greys the whole city.
-    intensity: 0.4,
+    intensity: 0.32,
   }
 }

@@ -24,7 +24,7 @@ describe('shadowStep', () => {
 describe('shadowOpacity', () => {
   it('follows the tilt', () => {
     expect(shadowOpacity(14)).toBe(0)
-    expect(shadowOpacity(18)).toBe(0.6)
+    expect(shadowOpacity(18)).toBe(0.3)
   })
 })
 

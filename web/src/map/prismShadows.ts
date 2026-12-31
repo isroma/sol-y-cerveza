@@ -40,8 +40,8 @@ import { TREES_URL } from './treeCrowns.ts'
 
 /** Shadows end here: past it the terraces' horizons don't look either (pipeline horizon.py). */
 export const MAX_SHADOW_M = 300
-const SHADOW_RGB = [0x6b / 255, 0x58 / 255, 0x48 / 255]
-const MAX_OPACITY = 0.6
+const SHADOW_RGB = [0x4e / 255, 0x4a / 255, 0x6e / 255]
+const MAX_OPACITY = 0.3
 /** Badajoz: the frame the prisms are stored around. */
 const ORIGIN: [number, number] = [-6.97, 38.88]
 
