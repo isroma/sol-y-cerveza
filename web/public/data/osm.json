@@ -1,0 +1,432 @@
+{
+ "version": 1,
+ "checked": "2026-12-31",
+ "attribution": "© OpenStreetMap contributors",
+ "items": [
+  {
+   "kind": "terrace",
+   "name": "100 Montaditos",
+   "osm": "node/5653664173",
+   "lat": 38.878663,
+   "lon": -6.955377,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "Astoria",
+   "osm": "node/4365923392",
+   "lat": 38.870197,
+   "lon": -6.988857,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "Café Bar Vera Cruz",
+   "osm": "node/2310906521",
+   "lat": 38.870596,
+   "lon": -6.985035,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "terrace",
+   "name": "Cervecería 100 Montaditos",
+   "osm": "node/4365923592",
+   "lat": 38.869746,
+   "lon": -6.988508,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "Domino's Pizza",
+   "osm": "node/14108141301",
+   "lat": 38.867342,
+   "lon": -6.98693,
+   "reviewed": "2026-11-26"
+  },
+  {
+   "kind": "terrace",
+   "name": "El Capitol",
+   "osm": "node/5653664177",
+   "lat": 38.878691,
+   "lon": -6.955601,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "El Sigar",
+   "osm": "node/3764469705",
+   "lat": 38.862164,
+   "lon": -6.985772,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "terrace",
+   "name": "Gambrinus Badajoz",
+   "osm": "node/12370413570",
+   "lat": 38.866708,
+   "lon": -6.986677,
+   "reviewed": "2026-12-20"
+  },
+  {
+   "kind": "terrace",
+   "name": "Gladys",
+   "osm": "node/6524155885",
+   "lat": 38.871005,
+   "lon": -6.989555,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "terrace",
+   "name": "La Ballutería Gastro",
+   "osm": "node/9525074569",
+   "lat": 38.865161,
+   "lon": -6.986804,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "La Jarana",
+   "osm": "node/4365922895",
+   "lat": 38.870325,
+   "lon": -6.991371,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "La Taberna del Pelícano",
+   "osm": "node/2310906523",
+   "lat": 38.870294,
+   "lon": -6.984791,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "terrace",
+   "name": "Pikando Billete",
+   "osm": "node/9383965432",
+   "lat": 38.882847,
+   "lon": -6.995048,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "terrace",
+   "name": "Restaurante Puerto Seco",
+   "osm": "node/13410185623",
+   "lat": 38.871321,
+   "lon": -6.987566,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "terrace",
+   "name": "taj mahal",
+   "osm": "node/4365923694",
+   "lat": 38.869681,
+   "lon": -6.988456,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "Tanuki San",
+   "osm": "node/11985353231",
+   "lat": 38.865765,
+   "lon": -6.98309,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "terrace",
+   "name": "Taquería del Sur",
+   "osm": "node/13472264001",
+   "lat": 38.867624,
+   "lon": -6.984206,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "terrace",
+   "name": "Telepizza",
+   "osm": "node/2324571428",
+   "lat": 38.870579,
+   "lon": -6.98799,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "100 Montaditos",
+   "osm": "node/5653664173",
+   "lat": 38.878774,
+   "lon": -6.955352,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "seating",
+   "name": "Café Bar Vera Cruz",
+   "osm": "node/2310906521",
+   "lat": 38.870468,
+   "lon": -6.985032,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "Cervecería Pepe Jerez",
+   "osm": "node/4765312124",
+   "lat": 38.878588,
+   "lon": -6.970227,
+   "reviewed": "2026-11-24"
+  },
+  {
+   "kind": "seating",
+   "name": "Domino's Pizza",
+   "osm": "node/14108141301",
+   "lat": 38.86744,
+   "lon": -6.986746,
+   "reviewed": "2026-11-26"
+  },
+  {
+   "kind": "seating",
+   "name": "El Capitol",
+   "osm": "node/5653664177",
+   "lat": 38.878817,
+   "lon": -6.955581,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "seating",
+   "name": "El Sigar",
+   "osm": "node/3764469705",
+   "lat": 38.862166,
+   "lon": -6.985689,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "Gambrinus Badajoz",
+   "osm": "node/12370413570",
+   "lat": 38.866559,
+   "lon": -6.986595,
+   "reviewed": "2026-12-20"
+  },
+  {
+   "kind": "seating",
+   "name": "Gladys",
+   "osm": "node/6524155885",
+   "lat": 38.871101,
+   "lon": -6.989417,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "La Ballutería Gastro",
+   "osm": "node/9525074569",
+   "lat": 38.865044,
+   "lon": -6.986798,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "seating",
+   "name": "La Taberna del Pelícano",
+   "osm": "node/2310906523",
+   "lat": 38.870037,
+   "lon": -6.984786,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "Pikando Billete",
+   "osm": "node/9383965432",
+   "lat": 38.88298,
+   "lon": -6.995128,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "Restaurante Puerto Seco",
+   "osm": "node/13410185623",
+   "lat": 38.871238,
+   "lon": -6.987506,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "Taquería del Sur",
+   "osm": "node/13472264001",
+   "lat": 38.867642,
+   "lon": -6.984333,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "seating",
+   "name": "Telepizza",
+   "osm": "node/2324571428",
+   "lat": 38.870662,
+   "lon": -6.988056,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "move",
+   "name": "Domino's Pizza",
+   "osm": "node/14108141301",
+   "lat": 38.867342,
+   "lon": -6.98693,
+   "reviewed": "2026-11-26",
+   "distance_m": 58
+  },
+  {
+   "kind": "move",
+   "name": "La Ballutería Gastro",
+   "osm": "node/9525074569",
+   "lat": 38.865161,
+   "lon": -6.986804,
+   "reviewed": "2026-11-23",
+   "distance_m": 20
+  },
+  {
+   "kind": "no_terrace",
+   "name": "Pub Atenea",
+   "osm": "node/6588244063",
+   "lat": 38.87839,
+   "lon": -6.970471,
+   "reviewed": "2026-11-24"
+  },
+  {
+   "kind": "closed",
+   "name": "100 Montaditos",
+   "osm": "node/6588244062",
+   "lat": 38.87798,
+   "lon": -6.970329,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "closed",
+   "name": "Bar Restaurante El Abuelo",
+   "osm": "node/2324571425",
+   "lat": 38.870154,
+   "lon": -6.988387,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "closed",
+   "name": "Domino's Pizza",
+   "osm": "node/14409507038",
+   "lat": 38.86708,
+   "lon": -6.986649,
+   "reviewed": "2026-11-26"
+  },
+  {
+   "kind": "closed",
+   "name": "El Fogón de Manuel",
+   "osm": "node/3190150128",
+   "lat": 38.866301,
+   "lon": -6.990211,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "closed",
+   "name": "El Loro Azul",
+   "osm": "node/2351183083",
+   "lat": 38.869486,
+   "lon": -6.98834,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "closed",
+   "name": "La Ballutería",
+   "osm": "node/9511820344",
+   "lat": 38.867731,
+   "lon": -6.985635,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "closed",
+   "name": "Rebai",
+   "osm": "node/10301087281",
+   "lat": 38.866843,
+   "lon": -6.990141,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "closed",
+   "name": "Restaurante-Cervecería CASA RAÚL",
+   "osm": "node/5560594893",
+   "lat": 38.868438,
+   "lon": -6.990813,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "closed",
+   "name": "Sushi&Grill",
+   "osm": "node/14409330101",
+   "lat": 38.884417,
+   "lon": -7.022438,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "closed",
+   "name": "Trozitos",
+   "osm": "node/4365895596",
+   "lat": 38.869557,
+   "lon": -6.988373,
+   "reviewed": "2026-11-23"
+  },
+  {
+   "kind": "missing",
+   "name": "Brasería El Tato",
+   "lat": 38.867467,
+   "lon": -6.985702,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "Cervecería Nuevo Kalty",
+   "lat": 38.870518,
+   "lon": -6.98373,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "El Mariscal del Jamón",
+   "lat": 38.868437,
+   "lon": -6.990782,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "Favega",
+   "lat": 38.870573,
+   "lon": -6.985603,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "La Moncloa",
+   "lat": 38.872019,
+   "lon": -6.981735,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "La Tropical",
+   "lat": 38.870127,
+   "lon": -6.984123,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "Mesón La Vuelta",
+   "lat": 38.874844,
+   "lon": -6.984019,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "Restaurante El Rincón del Pescaito",
+   "lat": 38.866177,
+   "lon": -6.983085,
+   "reviewed": "2026-11-27"
+  },
+  {
+   "kind": "missing",
+   "name": "Tapería Lega",
+   "lat": 38.866188,
+   "lon": -6.982672,
+   "reviewed": "2026-11-27"
+  }
+ ]
+}

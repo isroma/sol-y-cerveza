@@ -128,3 +128,25 @@ These rules keep data refresh PRs reviewable.
   "horizon": [83, 83, 83, "… 360 values in total"]
 }
 ```
+
+## `osm.json`
+
+`python -m solycerveza.osm_diff` (run by Publish) writes **`web/public/data/osm.json`**, which `/osm/` loads at `../data/osm.json` and validates with zod (`web/src/osm/osmData.ts`). It lists where the approved reviews differ from OSM ([ADR-0019](adr/0019-osm-differences-page.md)). Not read by the app.
+
+```ts
+{
+  version: 1
+  checked: string      // YYYY-MM-DD the list was compared with live OSM
+  attribution: string  // "© OpenStreetMap contributors"
+  items: {
+    kind: 'terrace' | 'seating' | 'move' | 'no_terrace' | 'closed' | 'missing'
+    name: string
+    osm?: string       // "node/123" or "way/456"; absent for missing
+    lat: number        // where to look: the venue (move: its reviewed position; seating: the tables)
+    lon: number
+    reviewed: string   // YYYY-MM-DD of the review
+    osm_value?: string // OSM's current outdoor_seating, for terrace and no_terrace
+    distance_m?: number // how far OSM's node is, for move
+  }[]                  // sorted by kind (in this order), then name
+}
+```

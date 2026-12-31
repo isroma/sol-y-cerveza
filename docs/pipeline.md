@@ -152,6 +152,14 @@ It turns the admin's reviews into `pipeline/.cache/osm-review.osm`, a JOSM file 
 
 The owner checks the file in JOSM and uploads it under their own OSM account; nothing uploads automatically. Venues from Overture, the Junta or `review:` go in only with `--add`, after a survey, because those licences don't allow copying into OSM. Running it again is safe: anything OSM already has is left out. Uploads stay in JOSM rather than going through the OSM API, and only edits with survey or orthophoto evidence qualify: [ADR-0016](adr/0016-osm-upload-stays-in-josm.md).
 
+## Differences with OSM
+
+```bash
+cd pipeline && uv run python -m solycerveza.osm_diff
+```
+
+Publish runs it after the build ([ADR-0019](adr/0019-osm-differences-page.md)). It compares the approved reviews in `venue_review.csv` with live OSM (one Overpass query) and writes `web/public/data/osm.json` ([data contract](data-contract.md#osmjson)), which the unlisted page `/osm/` lists for anyone who maps: terraces OSM doesn't tag, terraces away from their venue without a seating node, venue nodes more than 10 m off, venues reviewed without a terrace, closed venues OSM still maps, and the owner's `review:` venues OSM lacks. Venues known only from Overture or the Junta never appear (licences). Nothing is uploaded.
+
 ## Files in `pipeline/data/`
 
 | File                    | Columns                                                                                      | Written by                                                 | Read by the build                         |

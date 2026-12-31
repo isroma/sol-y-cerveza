@@ -101,7 +101,7 @@ jobs:
           other=''
           while IFS= read -r file; do
             case "$file" in
-              '' | pipeline/data/venue_review.csv | pipeline/data/venue_prices.csv | pipeline/data/sun_corrections.csv | web/public/data/terraces.json) ;;
+              '' | pipeline/data/venue_review.csv | pipeline/data/venue_prices.csv | pipeline/data/sun_corrections.csv | web/public/data/terraces.json | web/public/data/osm.json) ;;
               *) other="$other$file"$'\n' ;;
             esac
           done <<< "$changed"
