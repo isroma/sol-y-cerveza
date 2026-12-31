@@ -1,4 +1,4 @@
-import { BridgeMeshLayer } from './bridgeMesh.ts'
+import { BridgeLayer } from './bridgeLayer.ts'
 import {
   Map as MapLibreMap,
   Marker,
@@ -49,7 +49,7 @@ import {
   type BadgePrice,
 } from './badgePrices.ts'
 import { shownPrices, useCrowdPrices } from '../prices/crowd.ts'
-import { PrismShadowLayer } from './prismShadows.ts'
+import { PrismShadowLayer, SHADOW_FRAME } from './prismShadows.ts'
 import {
   addLidarBuildings,
   hideBasemapBuildings,
@@ -68,7 +68,7 @@ prewarm()
 
 /** Sun shadows of the LiDAR buildings and trees, cast on the GPU (prismShadows.ts). */
 const SHADOWS = 'building-shadows'
-const BRIDGE_MESH = 'bridge-mesh'
+const BRIDGES = 'bridges'
 
 /** Close enough to place a venue within a few metres (the report picker). */
 const PICK_ZOOM = 18
@@ -131,7 +131,7 @@ export function MapView({
   const sunRef = useRef(sun)
   const leafOffRef = useRef(leafOff)
   const prismLayerRef = useRef<PrismShadowLayer | null>(null)
-  const bridgeLayerRef = useRef<BridgeMeshLayer | null>(null)
+  const bridgeLayerRef = useRef<BridgeLayer | null>(null)
   /** buildings.json loaded: the basemap's 3D buildings are hidden. */
   const lidarLoadedRef = useRef(false)
   const nightSwitchRef = useRef<((depth: number | null) => void) | null>(null)
@@ -281,11 +281,17 @@ export function MapView({
             })
           } else if (lidarLoadedRef.current) hideBasemapBuildings(map)
           if (!map.getSource(TREES)) addTreeCrowns(map, LIDAR_BUILDINGS)
-          // Puente Real's slanted pylon and cables, which extrusions can't
-          // draw; it also hands the modelled bridges' roads to their decks.
-          if (!map.getLayer(BRIDGE_MESH)) {
-            bridgeLayerRef.current ??= new BridgeMeshLayer(BRIDGE_MESH)
-            map.addLayer(bridgeLayerRef.current)
+          // The bridges, under the labels, with the basemap's streets on them.
+          if (!map.getLayer(BRIDGES)) {
+            bridgeLayerRef.current ??= new BridgeLayer(BRIDGES, {
+              frame: SHADOW_FRAME,
+              onShadow: (corners) => prismLayerRef.current?.setBridges(corners),
+            })
+            const labels = 'waterway_line_label'
+            map.addLayer(
+              bridgeLayerRef.current,
+              map.getLayer(labels) ? labels : undefined,
+            )
           }
           setLeafOff(map, leafOffRef.current)
           // Made once, from the day paint, and kept across a restore: the
@@ -296,6 +302,7 @@ export function MapView({
           prismLayerRef.current?.setSun(sun)
           nightSwitchRef.current(nightDepth(sun.altitude))
           bridgeLayerRef.current?.setNight(nightDepth(sun.altitude))
+          bridgeLayerRef.current?.setSun(sun)
           const dots = dotsUpdate(
             null,
             statusesRef.current,
@@ -372,6 +379,7 @@ export function MapView({
     if (!ready || !map) return
     map.setLight(sunLight(sun))
     prismLayerRef.current?.setSun(sun)
+    bridgeLayerRef.current?.setSun(sun)
   }, [ready, sun])
 
   // Bare deciduous crowns, without shadows, while the list uses leaf-off horizons.
