@@ -32,6 +32,7 @@ The sun/shade answer is only as good as the terrace pin: a pin a few metres off 
 - **Card back for suggesting a change,** sending everything in one request behind one bot check (#234, #237, #240, API #243, web #245, #246, #250; [ADR-0010](adr/0010-one-change-request.md)).
 - **Visitor terrace reports in the app:** "¿Tiene terraza?" on the card and marking the tables, sent with the card back's one request (#210; [ADR-0009](adr/0009-terrace-reports.md)).
 - **OSM write-back file** for JOSM (#141) and the **probe CLI** behind the sun preview (#162).
+- **Differences with OSM for mappers:** an unlisted `/osm/` page, refreshed on each Publish, lists the approved changes OSM lacks, with its data as `osm.json` for tools (#659, #661; [ADR-0019](adr/0019-osm-differences-page.md)). An upload bot was built and withdrawn before it ran (#630, #657; [ADR-0017](adr/0017-osm-bot-uploads-owner-accepted-changes.md)).
 - **Seasonal trees, data:** leaf-off horizons built and published, with the season's dates seen by Sentinel-2 each year (#389, #530).
 - **Owner prices into `venue_prices.csv`:** Publish copies the owner's phone prices into the repo (#263).
 - **PNOA credit for admin review pins** (#264, #391).
