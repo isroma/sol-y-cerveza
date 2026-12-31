@@ -131,7 +131,7 @@ These rules keep data refresh PRs reviewable.
 
 ## `osm.json`
 
-`python -m solycerveza.osm_diff` (run by Publish) writes **`web/public/data/osm.json`**, which `/osm/` loads at `../data/osm.json` and validates with zod (`web/src/osm/osmData.ts`). It lists where the approved reviews differ from OSM ([ADR-0019](adr/0019-osm-differences-page.md)). Not read by the app.
+`python -m solycerveza.osm_diff` (run by Publish) writes **`web/public/data/osm.json`**, which `/osm/` loads at `../data/osm.json` and validates with zod (`web/src/osm/osmData.ts`). It lists where the approved reviews differ from OSM ([ADR-0019](adr/0019-osm-differences-page.md)). Not read by the app. The page links it for scripts and agents (also as `<link rel="alternate">`), so treat its shape as public: a breaking change bumps `version`.
 
 ```ts
 {

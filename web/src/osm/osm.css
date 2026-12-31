@@ -70,6 +70,19 @@ p {
   font-weight: 400;
 }
 
+.steps {
+  margin: 0 0 var(--space-3);
+  padding-left: var(--space-6);
+}
+
+.steps li {
+  margin-bottom: var(--space-2);
+}
+
+code {
+  font-size: 0.9em;
+}
+
 .items {
   margin: 0;
   padding: 0;

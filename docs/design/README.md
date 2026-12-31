@@ -298,8 +298,10 @@ Spacing follows a **4-point grid**, and every value comes from the tokens in `we
 
 ### The OSM page (`/osm/`)
 
-- A plain text page like `privacidad.html`: 680 px column, "← Volver al mapa", the mark and an H1, a `highlight` summary box, then one H2 per kind with a `muted` count and what to do.
+- A plain text page like `privacidad.html`: 680 px column, "← Volver al mapa", the mark and an H1, a `highlight` summary box, "Cómo ayudar" (four numbered steps), then one H2 per kind with a `muted` count and what to do.
 - Each item: the name in bold, an optional `text-soft` detail line, then links in `sun-dark` (44 px tall) and the review date in `muted`.
+- Map links say what the marker is ("Ver dónde debería estar", "Ver dónde están las mesas"), not a generic "Ver el sitio".
+- It ends with "Para herramientas y agentes": the link to `osm.json` and the rule for automated edits.
 - Same layout at every width; the links wrap on phones.
 
 ### Do and don't

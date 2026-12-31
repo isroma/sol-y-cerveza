@@ -38,9 +38,18 @@ describe('OsmPage', () => {
         /2 cambios · comparado con OSM el 31 de diciembre de 2026/,
       ),
     ).toBeVisible()
-    expect(screen.getByRole('link', { name: 'Editar' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Editar en OSM' })).toHaveAttribute(
       'href',
       'https://www.openstreetmap.org/edit?node=5',
+    )
+  })
+
+  it('points tools and agents to the same list', async () => {
+    render(<OsmPage load={() => Promise.resolve(data)} />)
+    await screen.findByRole('heading', { name: /Tiene terraza/ })
+    expect(screen.getByRole('link', { name: 'osm.json' })).toHaveAttribute(
+      'href',
+      '../data/osm.json',
     )
   })
 
