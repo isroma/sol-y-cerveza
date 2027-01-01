@@ -201,6 +201,9 @@ test('moves a venue and sends it with a price, behind one check', async ({
   page,
   reports,
 }) => {
+  // Two trips to the map: each drag can take 5 s on a slow CI runner, and the
+  // whole test then just passes the 30 s limit.
+  test.slow()
   await openCard(page, 'Bar Sol Uno')
   await shot(page, '1-card-front')
   await page.getByRole('button', { name: 'Sugerir un cambio' }).click()
