@@ -71,7 +71,7 @@ const terraceSchema = z.object({
   verified: z.nullable(z.iso.date()),
   // Tenths of a degree per compass azimuth bin, 0 = north, clockwise.
   horizon: z.nullable(horizonSchema),
-  // The same with deciduous trees bare, used from 1 Dec to 15 Mar
+  // The same with deciduous trees bare, used in the leaf-off season
   // (ADR-0007). Null or absent: same as `horizon`.
   horizon_winter: z.optional(z.nullable(horizonSchema)),
   // Lowest obstacle per bin over ground points across the terrace, packed as

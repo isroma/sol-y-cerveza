@@ -24,7 +24,7 @@ const sightingSchema = z.object({
 export const sunReportSchema = z.object({
   ids: z.array(z.number().int()).min(1),
   venueId: z.string(),
-  /** Made from 1 Dec to 15 Mar (Madrid date): counts for the leaf-off season only. */
+  /** Made in the leaf-off season (isLeafOff, Madrid date): counts for the leaf-off season only. */
   leafOff: z.boolean(),
   /** Sun seen where the model says shade, or shade where it says sun (ADR-0014); an API before #527 sends none. */
   kind: z.enum(['sun', 'shade']).default('sun'),

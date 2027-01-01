@@ -61,8 +61,8 @@ export function SunReportDetails({
     <section className="admin-sun" aria-label="Sun report">
       <p className="admin-sun-line">
         {report.leafOff
-          ? `${seen}, leaf-off (1 Dec–15 Mar). `
-          : `${seen}, leaf-on (16 Mar–30 Nov). `}
+          ? `${seen}, leaf-off (deciduous trees bare). `
+          : `${seen}, leaf-on (deciduous trees in leaf). `}
         {report.shown
           ? shade
             ? 'Visitors already see shade here.'
