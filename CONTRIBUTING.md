@@ -30,6 +30,7 @@ How the parts fit together: [README, "How it works"](README.md#how-it-works), th
 | `web/`      | The app (Vite, React, TypeScript, MapLibre GL JS)                 | [Design standards](docs/design/README.md) |
 | `pipeline/` | The offline data build: venues, terraces, LiDAR horizons (Python) | [Pipeline](docs/pipeline.md)              |
 | `api/`      | Prices, suggestions and reports (Cloudflare Worker + D1)          | [API](api/README.md)                      |
+| `ads/`      | The kit that makes the clay stop-motion ads (Blender, Python)     | [Ad kit](ads/README.md)                   |
 | `docs/`     | Guides, architecture decisions (ADRs), research                   | [Operations](docs/operations.md)          |
 
 ## Workflow
