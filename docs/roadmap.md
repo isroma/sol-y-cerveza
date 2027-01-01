@@ -26,7 +26,7 @@ The sun/shade answer is only as good as the terrace pin: a pin a few metres off 
 - **Owner mode:** the owner saves prices from their phone on the public site (#192, #195), now through the visitor's own forms, saving changes instead of suggestions (#335). Photo reading moved to Workers AI (#327) and was then dropped with that change.
 - **Admin on a phone:** built (#181), then removed in favour of owner mode (#199).
 - **Offline caching:** a network-first service worker (#188; [ADR-0011](adr/0011-network-first-service-worker.md)).
-- **Seasonal trees, code:** leaf-off horizons from Sentinel-2 for 1 December to 15 March (ADR #182, pipeline #183; [ADR-0007](adr/0007-seasonal-trees.md)). The earlier idea of classifying the LiDAR point cloud is superseded by Sentinel-2 (ADR-0007, "What the data can tell us").
+- **Seasonal trees, code:** leaf-off horizons from Sentinel-2 while deciduous trees are bare, 1 December to 15 April at the latest (ADR #182, pipeline #183; [ADR-0007](adr/0007-seasonal-trees.md)). The earlier idea of classifying the LiDAR point cloud is superseded by Sentinel-2 (ADR-0007, "What the data can tell us").
 - **Venue reports from visitors:** moved, closed, missing (API #207, admin #208, web #213), terrace yes/no and pin (API #217, admin #218; [ADR-0009](adr/0009-terrace-reports.md)).
 - **Machine venue proposals:** proposers and trial (#214), admin review queue with proposals (#216; [ADR-0008](adr/0008-machine-venue-proposals.md)).
 - **Card back for suggesting a change,** sending everything in one request behind one bot check (#234, #237, #240, API #243, web #245, #246, #250; [ADR-0010](adr/0010-one-change-request.md)).
@@ -41,6 +41,7 @@ The sun/shade answer is only as good as the terrace pin: a pin a few metres off 
 - **Anonymous usage counters** (#485; [ADR-0013](adr/0013-anonymous-usage-counters.md)).
 - **LiDAR buildings and tree crowns on the map**, with the shadows cast from them on the GPU instead of the basemap's building heights (#396), with landmarks and bridges modelled by hand (#437, #439), and walls facing away from the sun drawn in shade (#570).
 - **iOS and Android apps resumed** (2026-12-07): mobile CI on PRs again (#591), API access from the apps (#592), safe areas and a themed status bar (#593), a brand-cream splash on Android 12+ (#594), and the locate button through the native location permission (#595). Then an end-to-end test pass on both: Android's back button, portrait on phones and no text selection (#599), the iOS keyboard (#601), live data from the site including the LiDAR files (#603), and "now" catching up after the background (#605). A suggestion sent from the iOS app passed Turnstile and reached the API. They run in the simulator and emulator; they are not in the stores ([mobile](mobile.md)).
+- **The card's sun box always on two lines**, so the card doesn't jump at night (#555).
 - **Badges at the bar**, with the sun still computed at the terrace (#561), and names from zoom 16 on phones (#560).
 
 ## Open
@@ -49,7 +50,6 @@ The open issues are the list: [issues](https://github.com/isroma/sol-y-cerveza/i
 
 - **Proposals trial:** `python -m solycerveza.proposals --evaluate` has not been run; it needs the owner's machine (caches, network, API key). No proposer kind has a measured threshold yet ([ADR-0008](adr/0008-machine-venue-proposals.md)).
 - **On-site checks:** no terrace position is verified on site yet; the sun answer is only as good as the pin.
-- **The card's sun box always on two lines**, so the card doesn't jump at night (#555).
 - **Mobile store release:** needs the owner's Apple Developer and Google Play accounts, release signing in CI, and store listings ([mobile](mobile.md#out-of-scope-for-now)).
 - **Research:** building shadows on walls and roofs (#566), a time bar that gives the next hours more room (#394), and the 3rd-coverage LiDAR once Extremadura publishes it (#446).
 

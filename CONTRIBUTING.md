@@ -81,7 +81,7 @@ Add or update tests with your change: tests sit next to the code (`foo.ts` → `
 
 ## For AI agents
 
-Most changes here are made by AI coding agents. [AGENTS.md](AGENTS.md) is their full guide (architecture, invariants, workflow, quality gates); this page is the same rules for people, and where the two ever differ, AGENTS.md wins. Agents also:
+Most changes here are made by AI coding agents. [AGENTS.md](AGENTS.md) is their full guide (architecture, invariants, workflow, quality gates); this page is the same rules for people, and where the two ever differ, AGENTS.md wins. Agents working for the owner also (from a fork you can do neither: the maintainer merges, and screenshots go in the PR description):
 
 - enable auto-merge on their PRs (`gh pr merge <n> --auto --squash`), so a PR merges once its checks pass;
 - since they can't upload images through the GitHub web UI, commit screenshots to the `pr-screenshots` branch under `<issue>/` (`before-desktop.png`, `after-phone.png`, …) and link them from `https://raw.githubusercontent.com/isroma/sol-y-cerveza/pr-screenshots/<issue>/`.
