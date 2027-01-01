@@ -14,7 +14,7 @@ import { TREES } from './layerIds.ts'
 export const TREES_URL = dataUrl('trees.json')
 /** A deeper sage than the parks (#C6E79A), so crowns stand out from the grass under them. */
 export const TREE_COLOR = '#A8C98C'
-/** Deciduous crowns from 1 Dec to 15 Mar (ADR-0007): the crown colour faded towards grey, bare branches that still read as trees, not buildings. */
+/** Deciduous crowns in the leaf-off season (ADR-0007): the crown colour faded towards grey, bare branches that still read as trees, not buildings. */
 export const BARE_TREE_COLOR = '#C5CCB3'
 
 /**

@@ -240,7 +240,7 @@ export class PrismShadowLayer implements CustomLayerInterface {
   private gl: WebGL2RenderingContext | null = null
   private state: GlState | null = null
   private sun: SunPosition = { altitude: -1, azimuth: 0 }
-  /** From 1 Dec to 15 Mar deciduous crowns cast no shadow, as in the list (ADR-0007). */
+  /** In the leaf-off season deciduous crowns cast no shadow, as in the list (ADR-0007). */
   private leafOff = false
   /** The bridges' triangles: kept, since they may come before the prisms or a restored context. */
   private bridges: Float32Array = new Float32Array()

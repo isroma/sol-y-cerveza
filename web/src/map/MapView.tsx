@@ -86,7 +86,7 @@ type Props = {
   /** The data has leaf-off horizons (ADR-0007). */
   leafOffTrees?: boolean
   /**
-   * Today the list uses those horizons (1 Dec to 15 Mar): deciduous crowns
+   * Today the list uses those horizons (the leaf-off season): deciduous crowns
    * are drawn bare and cast no shadow.
    */
   leafOff?: boolean

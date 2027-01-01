@@ -11,7 +11,7 @@ const UNIT = 1e5
  * of `x, y` steps in UNIT, open (the closing point is implied). Each step is
  * from the previous point; a ring's first point is from the first point of the
  * ring before it, so the numbers stay small. trees.json may add `d`, one flag
- * per group: 1 for deciduous crowns (bare from 1 Dec to 15 Mar, ADR-0007).
+ * per group: 1 for deciduous crowns (bare in the leaf-off season, ADR-0007).
  */
 const ExtrusionsFile = z.object({
   v: z.literal(1),
