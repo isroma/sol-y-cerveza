@@ -103,7 +103,12 @@ beforeAll(async () => {
   bundle = result.outputFiles[0]?.text ?? ''
 })
 
-type Calls = { siteverify: number; weather: number; pushes: string[] }
+type Calls = {
+  siteverify: number
+  weather: number
+  pushes: string[]
+  refusePushes: boolean
+}
 
 type Api = {
   /** Sends a request to the Worker; `path` is joined to `base`. */
@@ -127,7 +132,12 @@ async function startApi(
   /** Rows to insert just before the migration whose file name starts with `before`. */
   seed?: { before: string; sql: string[] },
 ): Promise<Api> {
-  const calls: Calls = { siteverify: 0, weather: 0, pushes: [] }
+  const calls: Calls = {
+    siteverify: 0,
+    weather: 0,
+    pushes: [],
+    refusePushes: false,
+  }
   const secrets: Record<string, string> = {}
   const all = {
     TURNSTILE_SECRET: TEST_SECRET,
@@ -175,6 +185,7 @@ async function startApi(
       })
     }
     if (url.hostname === 'ntfy.sh') {
+      if (calls.refusePushes) return new MfResponse('busy', { status: 429 })
       calls.pushes.push(`${url.pathname} ${await request.text()}`)
       return MfResponse.json({})
     }
@@ -1920,7 +1931,38 @@ describe('the daily digest', () => {
       )
       expect(await api.cron()).toBe('ok')
       expect(api.calls.pushes).toEqual([
-        '/test-topic To review: 1 price, 1 venue report, 2 sun or shade reports',
+        '/test-topic New to review: 1 price, 1 venue report, 2 sun or shade reports',
+      ])
+    } finally {
+      await api.dispose()
+    }
+  })
+
+  it('tells about each item once, and again only when ntfy refused the push', async () => {
+    const api = await startApi({ NTFY_TOPIC })
+    const vote = (venue: string, voter: string) =>
+      api.sql(
+        `INSERT INTO suggestions (venue_id, item, cents, ip_hash, net_hash, created_at) VALUES (?, 'cana', 150, ?, '1', ?)`,
+        venue,
+        voter,
+        new Date().toISOString(),
+      )
+    try {
+      await vote('a', '1')
+      api.calls.refusePushes = true
+      expect(await api.cron()).toBe('exception')
+      api.calls.refusePushes = false
+      expect(await api.cron()).toBe('ok')
+      expect(await api.cron()).toBe('ok')
+      expect(api.calls.pushes).toEqual(['/test-topic New to review: 1 price'])
+      // Another vote for the same price is not news; another price is.
+      await vote('a', '2')
+      expect(await api.cron()).toBe('ok')
+      expect(api.calls.pushes).toHaveLength(1)
+      await vote('b', '1')
+      expect(await api.cron()).toBe('ok')
+      expect(api.calls.pushes.slice(1)).toEqual([
+        '/test-topic New to review: 1 price',
       ])
     } finally {
       await api.dispose()
