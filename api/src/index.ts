@@ -48,7 +48,7 @@
  *   with (BUILD_ID), or null; never cached. CI's deploy skips an upload the
  *   live Worker already runs and checks that its own upload took effect.
  * - Every morning (the cron trigger in wrangler.toml): the owner's digest of what
- *   waits for review, pushed through ntfy.sh (digest.ts).
+ *   is new to review, pushed through ntfy.sh (digest.ts).
  *
  * It fails closed when misconfigured: no usable IP_SALT means 503 on the
  * endpoints that hash addresses (not POST /v1/events, which hashes nothing),
