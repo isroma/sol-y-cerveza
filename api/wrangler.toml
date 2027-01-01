@@ -15,6 +15,10 @@ enabled = true
 enabled = true
 invocation_logs = false
 
+# The owner's daily digest (src/digest.ts), in UTC: 09:00 in Madrid in winter, 10:00 in summer.
+[triggers]
+crons = ["0 8 * * *"]
+
 [vars]
 # Browser origins allowed to call the API: the site, the local dev servers and the
 # Capacitor apps (iOS WebView capacitor://localhost, Android WebView https://localhost).
@@ -30,4 +34,5 @@ database_id = "0a0de20d-6c0d-4bc1-ba40-1145861c02c5"
 
 # Secrets (`wrangler secret put <NAME>`; locally in .dev.vars):
 # TURNSTILE_SECRET, ADMIN_TOKEN, IP_SALT, OWNER_TOKEN (owner mode),
-# OWNER_USERNAME and OWNER_PASSWORD (the owner's login, which hands out OWNER_TOKEN)
+# OWNER_USERNAME and OWNER_PASSWORD (the owner's login, which hands out OWNER_TOKEN),
+# NTFY_TOPIC (the daily digest's ntfy.sh topic; anyone who knows it can read and send there)

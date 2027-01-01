@@ -103,7 +103,7 @@ beforeAll(async () => {
   bundle = result.outputFiles[0]?.text ?? ''
 })
 
-type Calls = { siteverify: number; weather: number }
+type Calls = { siteverify: number; weather: number; pushes: string[] }
 
 type Api = {
   /** Sends a request to the Worker; `path` is joined to `base`. */
@@ -115,6 +115,8 @@ type Api = {
   rows: <T>(query: string, ...params: unknown[]) => Promise<T[]>
   /** The GET /v1/prices answer in the Worker's Cache API, if any. */
   cachedPrices: () => Promise<MfResponse | undefined>
+  /** Runs the cron trigger; its outcome ('ok' or 'exception'). */
+  cron: () => Promise<string>
   calls: Calls
   dispose: () => Promise<void>
 }
@@ -125,7 +127,7 @@ async function startApi(
   /** Rows to insert just before the migration whose file name starts with `before`. */
   seed?: { before: string; sql: string[] },
 ): Promise<Api> {
-  const calls: Calls = { siteverify: 0, weather: 0 }
+  const calls: Calls = { siteverify: 0, weather: 0, pushes: [] }
   const secrets: Record<string, string> = {}
   const all = {
     TURNSTILE_SECRET: TEST_SECRET,
@@ -171,6 +173,10 @@ async function startApi(
         hostname: 'isroma.github.io',
         action,
       })
+    }
+    if (url.hostname === 'ntfy.sh') {
+      calls.pushes.push(`${url.pathname} ${await request.text()}`)
+      return MfResponse.json({})
     }
     return new MfResponse(`unexpected fetch ${request.url}`, {
       status: 599,
@@ -225,6 +231,8 @@ async function startApi(
       ).results,
     cachedPrices: async () =>
       (await mf.getCaches()).default.match(`${LOCAL}/v1/prices`),
+    cron: async () =>
+      (await (await mf.getWorker()).scheduled({ cron: '0 8 * * *' })).outcome,
     calls,
     dispose: () => mf.dispose(),
   }
@@ -1879,6 +1887,54 @@ describe('usage counters', () => {
           { day: today, name: 'open', value: 'desktop', count: 3 },
         ],
       })
+    } finally {
+      await api.dispose()
+    }
+  })
+})
+
+describe('the daily digest', () => {
+  const NTFY_TOPIC = 'test-topic'
+
+  it('pushes the counts of what visitors left pending, and nothing else', async () => {
+    const api = await startApi({ NTFY_TOPIC })
+    try {
+      expect(await api.cron()).toBe('ok')
+      expect(api.calls.pushes).toEqual([])
+      // Two votes for one price are one row of the queue; a rejected price is none.
+      await api.sql(
+        `INSERT INTO suggestions (venue_id, item, cents, ip_hash, net_hash, created_at, status) VALUES
+         ('a', 'cana', 150, '1', '1', '2027-01-01', 'pending'), ('a', 'cana', 150, '2', '2', '2027-01-01', 'pending'),
+         ('b', 'cana', 200, '1', '1', '2027-01-01', 'pending'), ('c', 'cana', 200, '1', '1', '2027-01-01', 'accepted')`,
+      )
+      await api.sql(
+        `INSERT INTO rejected_prices VALUES ('b', 'cana', '', 200, '2027-01-01')`,
+      )
+      await api.sql(
+        `INSERT INTO venue_reports (kind, venue_id, voter_hash, net_hash, created_at, by_owner) VALUES
+         ('closed', 'a', '1', '1', '2027-01-01', 0), ('closed', 'b', '1', '1', '2027-01-01', 1)`,
+      )
+      await api.sql(
+        `INSERT INTO sun_reports (venue_id, azimuth, altitude, bin, leaf_off, voter_hash, net_hash, created_at) VALUES
+         ('a', 180, 30, 180, 1, '1', '1', '2027-01-01'), ('b', 180, 30, 180, 1, '1', '1', '2027-01-01')`,
+      )
+      expect(await api.cron()).toBe('ok')
+      expect(api.calls.pushes).toEqual([
+        '/test-topic To review: 1 price, 1 venue report, 2 sun or shade reports',
+      ])
+    } finally {
+      await api.dispose()
+    }
+  })
+
+  it('sends nothing without a topic', async () => {
+    const api = await startApi()
+    try {
+      await api.sql(
+        `INSERT INTO venue_reports (kind, venue_id, voter_hash, net_hash, created_at) VALUES ('closed', 'a', '1', '1', '2027-01-01')`,
+      )
+      expect(await api.cron()).toBe('ok')
+      expect(api.calls.pushes).toEqual([])
     } finally {
       await api.dispose()
     }

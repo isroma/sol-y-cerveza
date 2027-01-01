@@ -47,11 +47,14 @@
  * - GET /v1/version: `{build}`, the build fingerprint this Worker was deployed
  *   with (BUILD_ID), or null; never cached. CI's deploy skips an upload the
  *   live Worker already runs and checks that its own upload took effect.
+ * - Every morning (the cron trigger in wrangler.toml): the owner's digest of what
+ *   waits for review, pushed through ntfy.sh (digest.ts).
  *
  * It fails closed when misconfigured: no usable IP_SALT means 503 on the
  * endpoints that hash addresses (not POST /v1/events, which hashes nothing),
  * and a Turnstile test secret only passes on localhost.
  */
+import { sendDigest } from './digest.ts'
 import type { Env } from './env.ts'
 import { bearer, json } from './http.ts'
 import { allowedOrigin } from './logic.ts'
@@ -161,5 +164,8 @@ export default {
     for (const [name, value] of Object.entries(cors))
       response.headers.set(name, value)
     return response
+  },
+  async scheduled(_controller: ScheduledController, env: Env): Promise<void> {
+    await sendDigest(env)
   },
 } satisfies ExportedHandler<Env>

@@ -124,6 +124,7 @@ npx wrangler d1 execute sol-y-cerveza --remote --command \
 | `src/sun.ts`                                       | pure rules of sun and shade reports: the sun's position, the season, caps, floors and the sun queue     |
 | `src/weather.ts`                                   | the current direct sunlight over Badajoz (Open-Meteo), which a shade report needs (ADR-0014)            |
 | `src/events.ts`                                    | pure rules of the usage counters: parsing, the allowlist check, adding up a batch, the stats window     |
+| `src/digest.ts`                                    | the owner's daily push of what waits for review                                                         |
 | `scripts/deployCheck.ts`                           | CI's deploy guard (run by `scripts/deploy-check.ts`): build fingerprint, live build                     |
 
 ## Local development
@@ -147,6 +148,18 @@ An older `.dev.vars` with `IP_SALT=local-salt` is now too short: copy the new ex
 
 `npm test` includes `src/index.test.ts`, which bundles the Worker, runs it in workerd through Miniflare with a local D1 that has every migration applied, and sends it real requests; terraces.json, Turnstile and Workers AI are stubbed (the `AI` binding is a fake RPC service), so it needs no network. (`@cloudflare/vitest-pool-workers` would be the usual tool, but no release supports vitest 5 yet.) `miniflare` and `esbuild` are pinned to the versions `wrangler` depends on: bump them together.
 
+## Daily digest
+
+Every morning (08:00 UTC: 09:00 in Madrid in winter, 10:00 in summer) the cron trigger in `wrangler.toml` counts the visitor prices, venue reports and sun or shade reports waiting in the admin's queues and, only when there are any, sends the owner one push through [ntfy.sh](https://ntfy.sh) (`src/digest.ts`). Counts only: no venue and nothing a visitor wrote.
+
+To turn it on, install the ntfy app, then run this in `api/` and subscribe in the app to the topic it prints:
+
+```bash
+topic="syc-$(openssl rand -hex 12)"; echo "$topic"; printf %s "$topic" | npx wrangler secret put NTFY_TOPIC
+```
+
+Anyone who knows the topic can read its messages and send to it, so treat it as a password. `npx wrangler secret delete NTFY_TOPIC` turns the digest off. A push ntfy refuses fails the cron run (Cloudflare dashboard → the Worker → Settings → Triggers, and the error in its Logs); the next morning's counts include whatever still waits.
+
 ## First deploy (once)
 
 1. Create a free Cloudflare account, then run `npx wrangler login` in `api/`.
@@ -159,6 +172,7 @@ An older `.dev.vars` with `IP_SALT=local-salt` is now too short: copy the new ex
    - `npx wrangler secret put IP_SALT` (another long random string, at least 16 characters)
    - `npx wrangler secret put OWNER_TOKEN` (another long random string: the owner-mode key)
    - `npx wrangler secret put OWNER_USERNAME` and `npx wrangler secret put OWNER_PASSWORD` (the owner's login at `/admin`)
+   - optionally `NTFY_TOPIC`, for the [daily digest](#daily-digest)
 6. Run `npm run deploy` and note the `*.workers.dev` URL.
 
 ## Updating

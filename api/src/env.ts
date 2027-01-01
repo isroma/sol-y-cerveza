@@ -16,4 +16,6 @@ export type Env = {
   /** The owner's login (POST /v1/login), which hands out OWNER_TOKEN. */
   OWNER_USERNAME?: string
   OWNER_PASSWORD?: string
+  /** The ntfy.sh topic of the daily digest (src/digest.ts); unset, none is sent. */
+  NTFY_TOPIC?: string
 }
