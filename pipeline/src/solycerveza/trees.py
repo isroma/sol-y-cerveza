@@ -18,7 +18,7 @@ Unmapped buildings, kiosks and awnings that pass the filters are drawn as trees 
 
 With the leaf-off surface model (``python -m solycerveza.leafoff``, ADR-0007), the crown cells it
 lowers (deciduous) and the ones it keeps are polygonized apart, and the deciduous polygons are
-tagged, so the map can draw them bare and cast no shadow from them from 1 December to 15 March:
+tagged, so the map can draw them bare and cast no shadow from them in the leaf-off season:
 what is left is the leaf-off model's own crowns, which the list's winter horizons see.
 
 Output: a compact JSON (``encode``), decoded in the app's map workers by
@@ -255,7 +255,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"wrote {count} crown polygons to {args.out}")
     if "d" in crowns:
         bare = sum(len(g[2]) for g, d in zip(crowns["g"], crowns["d"], strict=True) if d)
-        print(f"{bare} of them deciduous (bare from 1 Dec to 15 Mar)")
+        print(f"{bare} of them deciduous (bare in the leaf-off season)")
     return 0
 
 
