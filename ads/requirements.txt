@@ -1,0 +1,5 @@
+mlx-audio
+numpy
+pillow
+scipy
+soundfile
