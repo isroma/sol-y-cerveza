@@ -1,16 +1,17 @@
-// Regenerates the README's screenshots (docs/images/: desktop.jpg, and map.jpg,
-// card.jpg and overview.jpg on a phone) from the app as it is: the committed
+// Regenerates the README's three phone screenshots (docs/images/map.jpg,
+// card.jpg and overview.jpg) from the app as it is: the committed
 // terraces.json with its real prices, and the live site's LiDAR buildings,
 // trees and bridges (gitignored here, see docs/pipeline.md#map-shadows).
 //
 //   cd web && npm run readme-images
 //
 // Starts Vite's dev server in-process, drives Playwright's Chromium headless
-// at 1280 × 800 and at a 390 × 844 phone viewport (scaled to 600 × 1298), with
-// the clock pinned to an October afternoon (trees in leaf). The API is set but
-// every call to it is blocked, so the card has its "Sugerir un cambio" button
-// and nothing but the committed data shows. Needs Playwright's Chromium (`npx playwright install
-// chromium`) and ffmpeg (JPEG encoding); network for the live site's files.
+// at a 390 × 844 phone viewport (scaled to 600 × 1298 images), with the clock
+// pinned to an October afternoon (trees in leaf). The API is set but every call
+// to it is blocked, so the card has its "Sugerir un cambio" button and nothing
+// but the committed data shows. Needs Playwright's Chromium (`npx playwright
+// install chromium`) and ffmpeg (JPEG encoding); network for the live site's
+// files.
 
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -34,9 +35,7 @@ const PHONE = {
   isMobile: true,
   hasTouch: true,
 }
-const DESKTOP = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }
 const SHOTS = [
-  { name: 'desktop', clock: '14:45', venue: EL_PILAR, device: DESKTOP },
   {
     name: 'map',
     clock: '12:30',
@@ -73,7 +72,7 @@ const work = await mkdtemp(join(tmpdir(), 'readme-images-'))
 try {
   for (const shot of SHOTS) {
     const context = await browser.newContext({
-      ...(shot.device ?? PHONE),
+      ...PHONE,
       locale: 'es-ES',
       timezoneId: 'Europe/Madrid',
     })

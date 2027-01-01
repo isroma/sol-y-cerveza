@@ -13,8 +13,6 @@
 
 [**Open the app**](https://isroma.github.io/sol-y-cerveza/) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
 
-<img src="docs/images/desktop.jpg" width="752" alt="On a desktop: the time bar, filters and list of bars next to the 3D map, with a terrace card open">
-
 <img src="docs/images/map.jpg" width="240" alt="3D map with buildings, trees and their shadows">&nbsp;
 <img src="docs/images/card.jpg" width="240" alt="A terrace card: sun left today, the day strip, caña and tercio prices">&nbsp;
 <img src="docs/images/overview.jpg" width="240" alt="The zoomed-out overview: sunny terraces, with the standout spot highlighted">
