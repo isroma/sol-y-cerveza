@@ -4,13 +4,13 @@ Thanks for helping. Sol y Cerveza is a small, single-maintainer project, so the 
 
 ## Ways to help
 
-| You want to…                               | Do this                                                                                                                                                                                                                                        |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fix a venue, a terrace, a price or the sun | No GitHub needed: in [the app](https://isroma.github.io/sol-y-cerveza/), open the venue and use **Sugerir un cambio**, or add a missing bar with **¿Falta un bar? Añádelo**. The owner reviews it.                                             |
-| Report a bug                               | Open a [bug report](https://github.com/isroma/sol-y-cerveza/issues/new?template=bug.yml). For a wrong sun or shade, say the venue, the day and time, and what you saw.                                                                         |
-| Suggest a feature                          | Read [Product decisions](AGENTS.md#product-decisions-owner-2026-11-23) first (some ideas are settled or parked), then open a [feature request](https://github.com/isroma/sol-y-cerveza/issues/new?template=feature.yml).                       |
-| Write code or docs                         | Pick an issue, ideally one labelled [`good first issue`](https://github.com/isroma/sol-y-cerveza/labels/good%20first%20issue) or [`help wanted`](https://github.com/isroma/sol-y-cerveza/labels/help%20wanted), and follow the workflow below. |
-| Report a security problem                  | Privately, as [SECURITY.md](SECURITY.md) says. Never in a public issue.                                                                                                                                                                        |
+| You want to…                               | Do this                                                                                                                                                                                                                  |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Fix a venue, a terrace, a price or the sun | No GitHub needed: in [the app](https://isroma.github.io/sol-y-cerveza/), open the venue and use **Sugerir un cambio**, or add a missing bar with **¿Falta un bar? Añádelo**. The owner reviews it.                       |
+| Report a bug                               | Open a [bug report](https://github.com/isroma/sol-y-cerveza/issues/new?template=bug.yml). For a wrong sun or shade, say the venue, the day and time, and what you saw.                                                   |
+| Suggest a feature                          | Read [Product decisions](AGENTS.md#product-decisions-owner-2026-11-23) first (some ideas are settled or parked), then open a [feature request](https://github.com/isroma/sol-y-cerveza/issues/new?template=feature.yml). |
+| Write code or docs                         | Pick an [open issue](https://github.com/isroma/sol-y-cerveza/issues) or open one, and follow the workflow below.                                                                                                         |
+| Report a security problem                  | Privately, as [SECURITY.md](SECURITY.md) says. Never in a public issue.                                                                                                                                                  |
 
 ## Set up
 

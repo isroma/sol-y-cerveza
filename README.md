@@ -11,7 +11,9 @@
 [![Code: MIT](https://img.shields.io/badge/code-MIT-1f2328)](LICENSE)
 [![Data: ODbL](https://img.shields.io/badge/data-ODbL-b45309)](#credits-and-license)
 
-[**Open the app**](https://isroma.github.io/sol-y-cerveza/) · [Watch the 23 s demo](https://github.com/isroma/sol-y-cerveza/releases/tag/demo-2026-11) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
+[**Open the app**](https://isroma.github.io/sol-y-cerveza/) · [Roadmap](docs/roadmap.md) · [Contributing](CONTRIBUTING.md)
+
+<img src="docs/images/desktop.jpg" width="752" alt="On a desktop: the time bar, filters and list of bars next to the 3D map, with a terrace card open">
 
 <img src="docs/images/map.jpg" width="240" alt="3D map with buildings, trees and their shadows">&nbsp;
 <img src="docs/images/card.jpg" width="240" alt="A terrace card: sun left today, the day strip, caña and tercio prices">&nbsp;
@@ -104,7 +106,7 @@ Spotted a wrong or missing terrace? You don't need GitHub: open it in [the app](
 
 Map in OpenStreetMap? [`/osm/`](https://isroma.github.io/sol-y-cerveza/osm/) lists the changes we've approved that OSM doesn't have yet (terraces, positions, closures), with links to edit each one. Check them on the ground first; nothing is uploaded to OSM automatically.
 
-For bugs, ideas and code, [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the workflow and the checks; issues labelled [`good first issue`](https://github.com/isroma/sol-y-cerveza/labels/good%20first%20issue) are a good start. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md), and security problems go privately through [SECURITY.md](SECURITY.md).
+For bugs, ideas and code, [CONTRIBUTING.md](CONTRIBUTING.md) has the setup, the workflow and the checks, and the [open issues](https://github.com/isroma/sol-y-cerveza/issues) are where to start. Working with an AI coding agent? [AGENTS.md](AGENTS.md) is its guide; any agent that reads it can work here. Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md), and security problems go privately through [SECURITY.md](SECURITY.md).
 
 ## Credits and license
 
