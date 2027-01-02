@@ -38,6 +38,21 @@ export function digestText({ prices, reports, sun }: Pending): string | null {
   return parts.length === 0 ? null : `New to review: ${parts.join(', ')}`
 }
 
+/** Retry rate-limited pushes a bounded number of times. */
+export async function postDigest(topic: string, text: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    const response = await fetch(`https://ntfy.sh/${encodeURIComponent(topic)}`, {
+      method: 'POST',
+      headers: { Title: 'Sol y Cerveza' },
+      body: text,
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (response.status !== 429 || attempt >= 2) return response
+    await response.body?.cancel()
+    await new Promise((resolve) => setTimeout(resolve, (attempt + 1) * 2000))
+  }
+}
+
 /**
  * Sends the digest; without NTFY_TOPIC it does nothing. Throws when ntfy refuses
  * it, before the push is recorded, so the next one counts the same items again.
@@ -48,15 +63,7 @@ export async function sendDigest(env: Env): Promise<void> {
   const pending = await env.DB.prepare(PENDING).bind(now).first<Pending>()
   const text = pending && digestText(pending)
   if (!text) return
-  const response = await fetch(
-    `https://ntfy.sh/${encodeURIComponent(env.NTFY_TOPIC)}`,
-    {
-      method: 'POST',
-      headers: { Title: 'Sol y Cerveza' },
-      body: text,
-      signal: AbortSignal.timeout(10_000),
-    },
-  )
+  const response = await postDigest(env.NTFY_TOPIC, text)
   // The topic is a secret: never put it, or the URL, in the error.
   if (!response.ok) throw new Error(`ntfy answered ${response.status}`)
   await env.DB.prepare(
