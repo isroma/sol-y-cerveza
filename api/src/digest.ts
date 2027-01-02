@@ -39,26 +39,55 @@ export function digestText({ prices, reports, sun }: Pending): string | null {
 }
 
 /**
+ * ntfy.sh limits messages per sending IP, and Workers share theirs: a 429 is common,
+ * and the next request often leaves from another address, so it is worth retrying.
+ */
+const PUSH_TRIES = 10
+const PUSH_RETRY_MS = 5000
+
+/** Pushes `text`, trying up to PUSH_TRIES times. Throws when ntfy refuses them all. */
+async function push(
+  topic: string,
+  text: string,
+  retryMs: number,
+): Promise<void> {
+  let failure = ''
+  for (let attempt = 0; attempt < PUSH_TRIES; attempt++) {
+    if (attempt > 0) await new Promise((done) => setTimeout(done, retryMs))
+    try {
+      const response = await fetch(
+        `https://ntfy.sh/${encodeURIComponent(topic)}`,
+        {
+          method: 'POST',
+          headers: { Title: 'Sol y Cerveza' },
+          body: text,
+          signal: AbortSignal.timeout(10_000),
+        },
+      )
+      if (response.ok) return
+      failure = `ntfy answered ${response.status}`
+    } catch {
+      failure = 'ntfy could not be reached'
+    }
+  }
+  // The topic is a secret: never put it, or the URL, in the error.
+  throw new Error(`${failure} (${PUSH_TRIES} tries)`)
+}
+
+/**
  * Sends the digest; without NTFY_TOPIC it does nothing. Throws when ntfy refuses
  * it, before the push is recorded, so the next one counts the same items again.
  */
-export async function sendDigest(env: Env): Promise<void> {
+export async function sendDigest(
+  env: Env,
+  retryMs = PUSH_RETRY_MS,
+): Promise<void> {
   if (!env.NTFY_TOPIC) return
   const now = new Date().toISOString()
   const pending = await env.DB.prepare(PENDING).bind(now).first<Pending>()
   const text = pending && digestText(pending)
   if (!text) return
-  const response = await fetch(
-    `https://ntfy.sh/${encodeURIComponent(env.NTFY_TOPIC)}`,
-    {
-      method: 'POST',
-      headers: { Title: 'Sol y Cerveza' },
-      body: text,
-      signal: AbortSignal.timeout(10_000),
-    },
-  )
-  // The topic is a secret: never put it, or the URL, in the error.
-  if (!response.ok) throw new Error(`ntfy answered ${response.status}`)
+  await push(env.NTFY_TOPIC, text, retryMs)
   await env.DB.prepare(
     `INSERT INTO digest_sends (id, at) VALUES (1, ?)
      ON CONFLICT (id) DO UPDATE SET at = excluded.at`,
