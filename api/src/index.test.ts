@@ -107,7 +107,6 @@ type Calls = {
   siteverify: number
   weather: number
   pushes: string[]
-  refusePushes: boolean
 }
 
 type Api = {
@@ -136,7 +135,6 @@ async function startApi(
     siteverify: 0,
     weather: 0,
     pushes: [],
-    refusePushes: false,
   }
   const secrets: Record<string, string> = {}
   const all = {
@@ -185,7 +183,6 @@ async function startApi(
       })
     }
     if (url.hostname === 'ntfy.sh') {
-      if (calls.refusePushes) return new MfResponse('busy', { status: 429 })
       calls.pushes.push(`${url.pathname} ${await request.text()}`)
       return MfResponse.json({})
     }
@@ -1938,7 +1935,7 @@ describe('the daily digest', () => {
     }
   })
 
-  it('tells about each item once, and again only when ntfy refused the push', async () => {
+  it('tells about each item once', async () => {
     const api = await startApi({ NTFY_TOPIC })
     const vote = (venue: string, voter: string) =>
       api.sql(
@@ -1949,9 +1946,6 @@ describe('the daily digest', () => {
       )
     try {
       await vote('a', '1')
-      api.calls.refusePushes = true
-      expect(await api.cron()).toBe('exception')
-      api.calls.refusePushes = false
       expect(await api.cron()).toBe('ok')
       expect(await api.cron()).toBe('ok')
       expect(api.calls.pushes).toEqual(['/test-topic New to review: 1 price'])

@@ -158,7 +158,7 @@ To turn it on, install the ntfy app, then run this in `api/` and subscribe in th
 topic="syc-$(openssl rand -hex 12)"; echo "$topic"; printf %s "$topic" | npx wrangler secret put NTFY_TOPIC
 ```
 
-Anyone who knows the topic can read its messages and send to it, so treat it as a password. `npx wrangler secret delete NTFY_TOPIC` turns the digest off. A push ntfy refuses fails the cron run (Cloudflare dashboard → the Worker → Settings → Triggers, and the error in its Logs); the next morning's push counts the same items again.
+Anyone who knows the topic can read its messages and send to it, so treat it as a password. `npx wrangler secret delete NTFY_TOPIC` turns the digest off. ntfy limits messages per sending IP and Workers share theirs, so a refused push (429) is tried 10 times, 5 seconds apart. If ntfy refuses them all, the cron run fails (Cloudflare dashboard → the Worker → Settings → Triggers, and the error in its Logs); the next morning's push counts the same items again.
 
 ## First deploy (once)
 
